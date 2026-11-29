@@ -44,6 +44,22 @@ export function editPrompt(format, brief) {
 const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const git = (...args) => { const r = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' }); return r.status === 0 ? r.stdout.trim() : null; };
 
+// One value for a whole skill folder: the same value means the same files with the same content.
+// What running a script leaves behind (Python's cache, the Finder's file) is not the skill.
+const NOT_THE_SKILL = name => name === '__pycache__' || name === '.DS_Store' || name.endsWith('.pyc');
+export function folderHash(dir) {
+  const hash = crypto.createHash('sha256');
+  const walk = rel => {
+    for (const entry of fs.readdirSync(path.join(dir, rel), { withFileTypes: true }).filter(entry => !NOT_THE_SKILL(entry.name)).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const next = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(next);
+      else if (entry.isFile()) { hash.update(`${next}\0`); hash.update(fs.readFileSync(path.join(dir, next))); hash.update('\0'); }
+    }
+  };
+  walk('');
+  return hash.digest('hex');
+}
+
 export function discoverPptxSkill() {
   if (process.env.GATE_PPTX_SKILL) return process.env.GATE_PPTX_SKILL;
   const base = path.join(os.homedir(), 'Library/Application Support/Claude/local-agent-mode-sessions/skills-plugin');
@@ -55,27 +71,75 @@ export function discoverPptxSkill() {
   return found.sort((a, b) => fs.statSync(path.join(b, 'SKILL.md')).mtimeMs - fs.statSync(path.join(a, 'SKILL.md')).mtimeMs)[0] ?? null;
 }
 
-export function skillSource(format) {
+// Claude Desktop replaces the PowerPoint skill on its own schedule (the copy of 16 November 2026 was
+// replaced on 27 November), and the replaced copy is gone. A pilot or a campaign therefore works
+// from the copy made at its first PowerPoint run and kept in its runs folder, outside the repository.
+export function frozenPptxSkill(runs) {
+  const frozen = path.join(runs, 'skills/pptx');
+  const note = path.join(runs, 'skills/pptx.json');
+  if (!fs.existsSync(note)) {
+    const dir = discoverPptxSkill();
+    if (!dir) throw new Error('the PowerPoint skill was not found: set GATE_PPTX_SKILL to the folder that holds its SKILL.md');
+    let updatedAt = null;
+    try { updatedAt = JSON.parse(fs.readFileSync(path.join(dir, '../../manifest.json'), 'utf8')).skills.find(skill => skill.name === 'pptx')?.updatedAt ?? null; } catch { /* no manifest beside the skill */ }
+    fs.rmSync(frozen, { recursive: true, force: true });
+    fs.mkdirSync(path.dirname(frozen), { recursive: true });
+    fs.cpSync(dir, frozen, { recursive: true, filter: source => !NOT_THE_SKILL(path.basename(source)) });
+    fs.writeFileSync(note, JSON.stringify({ copiedFrom: dir, copiedAt: new Date().toISOString(), updatedAt, skillMd: sha256(path.join(frozen, 'SKILL.md')), content: folderHash(frozen) }, null, 2) + '\n');
+  }
+  return { dir: frozen, ...JSON.parse(fs.readFileSync(note, 'utf8')) };
+}
+
+// The skill a session receives. With a runs folder, the PowerPoint skill is that folder's copy.
+export function skillSource(format, runs = null) {
   if (format === 'html-slides') {
     const dir = path.join(ROOT, 'plugin/skills/html-slides');
-    return { dir, provenance: { skill: 'html-slides', source: 'plugin/skills/html-slides of this repository', version: fs.readFileSync(path.join(dir, 'assets/VERSION'), 'utf8').trim(),
-      commit: git('log', '-1', '--format=%H', '--', 'plugin/skills/html-slides'), uncommittedChanges: !!git('status', '--porcelain', '--', 'plugin/skills/html-slides'), skillMd: sha256(path.join(dir, 'SKILL.md')) } };
+    const version = fs.readFileSync(path.join(dir, 'assets/VERSION'), 'utf8').trim();
+    // A release is the tag v<version>; the skill is the released one when the folder is the tag's.
+    const tag = git('rev-parse', '-q', '--verify', `refs/tags/v${version}^{commit}`) ? `v${version}` : null;
+    return { dir, provenance: { skill: 'html-slides', source: 'plugin/skills/html-slides of this repository', version,
+      commit: git('log', '-1', '--format=%H', '--', 'plugin/skills/html-slides'), uncommittedChanges: !!git('status', '--porcelain', '--', 'plugin/skills/html-slides'),
+      releaseTag: tag, sameAsReleaseTag: !!tag && git('diff', '--quiet', `refs/tags/${tag}`, '--', 'plugin/skills/html-slides') !== null,
+      skillMd: sha256(path.join(dir, 'SKILL.md')), content: folderHash(dir) } };
+  }
+  const source = 'the anthropic-skills plugin installed by Claude Desktop (not part of this repository)';
+  if (runs) {
+    const kept = frozenPptxSkill(runs);
+    // The hashes are those of the copy as it is now: a copy changed since it was made is refused.
+    return { dir: kept.dir, provenance: { skill: 'pptx', source: `${source}, copied into the runs folder`, updatedAt: kept.updatedAt, copiedAt: kept.copiedAt,
+      changedSinceCopied: folderHash(kept.dir) !== kept.content, skillMd: sha256(path.join(kept.dir, 'SKILL.md')), content: folderHash(kept.dir) } };
   }
   const dir = discoverPptxSkill();
   if (!dir) throw new Error('the PowerPoint skill was not found: set GATE_PPTX_SKILL to the folder that holds its SKILL.md');
   let updatedAt = null;
   try { updatedAt = JSON.parse(fs.readFileSync(path.join(dir, '../../manifest.json'), 'utf8')).skills.find(skill => skill.name === 'pptx')?.updatedAt ?? null; } catch { /* no manifest beside the skill */ }
-  return { dir, provenance: { skill: 'pptx', source: 'the anthropic-skills plugin installed by Claude Desktop (not part of this repository)', updatedAt, skillMd: sha256(path.join(dir, 'SKILL.md')) } };
+  return { dir, provenance: { skill: 'pptx', source, updatedAt, skillMd: sha256(path.join(dir, 'SKILL.md')), content: folderHash(dir) } };
+}
+
+// Why a run may not start with this copy of the skill, or null. `earlier` holds the skill records
+// of the runs already in the runs folder, for the same format.
+export function skillRefusal(provenance, earlier = [], { campaign = false } = {}) {
+  const name = seen => [seen.version, seen.commit?.slice(0, 7), seen.updatedAt && `updated ${seen.updatedAt}`, `content ${seen.content.slice(0, 8)}`].filter(Boolean).join(', ');
+  if (provenance.uncommittedChanges) return 'plugin/skills/html-slides has uncommitted changes: the commit written in the record would not be the skill that the session receives';
+  if (provenance.changedSinceCopied) return 'the copy of the PowerPoint skill in the runs folder (skills/pptx) was changed after it was made';
+  const other = earlier.find(seen => seen?.content && seen.content !== provenance.content);
+  if (other) return `the ${provenance.skill} skill is not the copy that earlier runs in this folder used (${name(other)} then; ${name(provenance)} now). One pilot or campaign uses one copy of each skill`;
+  // ADR-016 §2 measures "the released skill", and its first step is the release.
+  if (campaign && provenance.skill === 'html-slides' && !provenance.sameAsReleaseTag) {
+    return provenance.releaseTag ? `ADR-016 measures the released skill, and plugin/skills/html-slides differs from its release tag ${provenance.releaseTag}`
+      : `ADR-016 measures the released skill, and html-slides ${provenance.version} has no release tag v${provenance.version} here (publish the release, then git fetch --tags)`;
+  }
+  return null;
 }
 
 // A plugin folder that holds one skill and nothing else. A fresh copy per session: a session cannot
 // leave anything behind for the next one.
-export function stagePlugin(format, folder) {
-  const { dir, provenance } = skillSource(format);
+export function stagePlugin(format, folder, runs = null) {
+  const { dir, provenance } = skillSource(format, runs);
   fs.rmSync(folder, { recursive: true, force: true });
   fs.mkdirSync(path.join(folder, '.claude-plugin'), { recursive: true });
   fs.writeFileSync(path.join(folder, '.claude-plugin/plugin.json'), JSON.stringify({ name: 'gate', version: '0.0.0', description: 'One skill, staged by the gate bench' }) + '\n');
-  fs.cpSync(dir, path.join(folder, 'skills', FORMATS[format].skill), { recursive: true });
+  fs.cpSync(dir, path.join(folder, 'skills', FORMATS[format].skill), { recursive: true, filter: source => !NOT_THE_SKILL(path.basename(source)) });
   return provenance;
 }
 

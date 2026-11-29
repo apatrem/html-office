@@ -99,6 +99,13 @@ r = record('stopped');
 ok(out.status === 0 && r.interrupted && r.generationFinished && !r.editsFinished && !r.void, 'an interrupted run is closed as failed, not void and not erased');
 ok(r.totals.tokens === 55010 + 2308 && r.edits.tokensFromStream === true, 'and is charged with what its stream shows');
 
+// 7. A run is not started with a skill other than the one earlier runs of the folder used.
+ok(/^[0-9a-f]{40}$/.test(r.skill.commit) && /^[0-9a-f]{64}$/.test(r.skill.content), 'the record names the skill by its commit and its content');
+fs.mkdirSync(path.join(bench, 'othercopy/subject-3/html-slides/run-1'), { recursive: true });
+fs.writeFileSync(path.join(bench, 'othercopy/subject-3/html-slides/run-1/record.json'), JSON.stringify({ ...record('finished'), skill: { ...record('finished').skill, commit: '0'.repeat(40), content: '0'.repeat(64) } }));
+out = run('othercopy', {}, ['--run', '2']);
+ok(out.status === 1 && /not the copy that earlier runs in this folder used/.test(out.stderr) && !fs.existsSync(path.join(bench, 'othercopy/subject-3/html-slides/run-2')), 'a run with another copy of the skill is refused before any session');
+
 // 6. The void command takes only the causes of the closed list, with evidence.
 out = gate('finished', ['void', '--subject', '3', '--format', 'html-slides', '--run', '1', '--cause', 'the model was slow', '--evidence', 'x']);
 ok(out.status === 1 && /closed list/.test(out.stderr), 'an unlisted cause is refused');

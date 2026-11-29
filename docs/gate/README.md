@@ -104,7 +104,7 @@ On the measuring Mac:
 2. Claude Code's command line, logged in: `claude`, then `/login`. The desktop application's login does not serve headless sessions.
 3. The Codex CLI, logged in, for the count ([AGENTS.md](../../AGENTS.md), "Review").
 4. Microsoft PowerPoint.
-5. The assistant's PowerPoint skill on disk. Claude Desktop installs it under `~/Library/Application Support/Claude/local-agent-mode-sessions/skills-plugin/…/skills/pptx`; the bench finds the most recent copy, or takes the folder named by `GATE_PPTX_SKILL`. It is not copied into this repository.
+5. The assistant's PowerPoint skill on disk. Claude Desktop installs it under `~/Library/Application Support/Claude/local-agent-mode-sessions/skills-plugin/…/skills/pptx`; the bench finds the most recent copy, or takes the folder named by `GATE_PPTX_SKILL`. Claude Desktop replaces that skill on its own schedule, so the first PowerPoint run of a pilot or campaign copies it into the runs folder (`skills/pptx`) and every run of that folder uses the copy. It is not copied into this repository.
 6. A **bench folder outside any Git repository**, for example `~/gate-bench-runs`. It holds what the PowerPoint skill lists as preinstalled (next section) and, below it, one runs folder per pilot or campaign: `~/gate-bench-runs/<name>`. The bench refuses a folder inside a repository, so that a session finds no project around it.
 
 ```bash
@@ -137,12 +137,21 @@ The measuring machine's setup, for the pilot of 28 November 2026:
 | Claude Code (command line) | 2.1.332, logged in with a claude.ai subscription | |
 | Codex CLI | 0.171.0 | |
 | Microsoft PowerPoint | 16.115.2 | |
-| html-slides skill | 0.7.2, `plugin/skills/html-slides` at commit `2870721` | This repository |
+| html-slides skill | 0.7.3, `plugin/skills/html-slides` at commit `4d983df` (merged into `main` by #133; not published yet on 29 November 2026: no tag `v0.7.3`) | This repository |
 | Playwright, Chromium | 1.62.1, build 1234 | `npm ci` in this repository |
-| PowerPoint skill | `pptx` of the `anthropic-skills` plugin, updated 16 November 2026; SHA-256 of its `SKILL.md` `c01efd47…` | Claude Desktop |
+| PowerPoint skill | `pptx` of the `anthropic-skills` plugin, updated 27 November 2026; SHA-256 of its `SKILL.md` `dcc7c16b…`. It replaced the copy of 16 November (`c01efd47…`) while the kit was being built; what it lists as preinstalled did not change | Claude Desktop |
 | LibreOffice, poppler, the npm packages, the Python environment | Not installed yet at this commit; versions are recorded here when they are | The commands above |
 
-`doctor` prints these values; each run's record keeps the skill version it used.
+`doctor` prints these values, and says whether a pilot and a campaign would start with the skills as they are.
+
+### Which skill a run uses
+
+Each run's record names the skill its sessions received: for html-slides the version, the last commit of `plugin/skills/html-slides`, whether that folder is the one of the release tag `v<version>`, and a hash of the folder's content; for the PowerPoint skill the date Claude Desktop gives it, the date of the copy, and the same hash. A run is not started when:
+
+- `plugin/skills/html-slides` has uncommitted changes (the commit in the record would not describe the skill used);
+- the skill is not the copy that earlier runs of the same runs folder used, or it changed between a run's generation and its edits;
+- the copy of the PowerPoint skill in the runs folder was changed after it was made;
+- for `campaign` only: the html-slides skill is not the one of its release tag. ADR-016 measures "the released skill" and makes the release its first step; the pilot, whose runs do not enter the results, runs on the merged skill before the release is published.
 
 ## Running
 
@@ -173,7 +182,8 @@ What a runs folder holds:
 | --- | --- |
 | `environment.json` | What `doctor` found when the pilot or campaign started |
 | `campaign-order.json` | The seed and the order of the 30 runs |
-| `subject-N/<format>/run-K/record.json` | The run's record: skill version, usage windows before and after, both sessions (time, tokens per model, turns, skills offered and invoked, machine load), the move, the final check, moves kept, rendering, totals |
+| `skills/pptx/`, `skills/pptx.json` | The copy of the PowerPoint skill that every run of this folder uses, and where and when it was copied, with its hash. Anthropic's file under its own licence: it stays outside the repository |
+| `subject-N/<format>/run-K/record.json` | The run's record: the skill (version, commit, content hash), usage windows before and after, both sessions (time, tokens per model, turns, skills offered and invoked, machine load), the move, the final check, moves kept, rendering, totals |
 | `…/gen/`, `…/edit/` | The working folder of each session, as it left it; `gen.log.jsonl` and `edit.log.jsonl` are the sessions' event streams |
 | `…/moved/` | The file after the scripted move, and its page images (evidence of what the move did before any edit) |
 | `…/render/deck.pdf`, `…/render/pages/` | The final PDF and its page images: what is counted and what the owner judges |
@@ -231,6 +241,8 @@ Where ADR-016 leaves a practical point open, the kit takes the plainest reading,
 | Class of each defect | One class per code; "text" and "overlap" are split by whether something can no longer be read, "missing content" by whether it is content or a secondary mention ([DEFECTS.md](DEFECTS.md)). |
 | Content added beyond the brief | Not a defect: the ADR's list counts what is missing or wrong. |
 | Defects on moved elements | Their position, and any misalignment or harmless overlap that involves them, are not counted; cut or hidden text is. |
+| "The released skill" (§2) | `plugin/skills/html-slides` identical to the tag `v<version>` of the version it carries. A campaign does not start otherwise. |
+| "The assistant's own PowerPoint skill" (§2) | The copy installed by Claude Desktop on the day of the campaign's first PowerPoint run, kept for the whole campaign even if Claude Desktop replaces it meanwhile. |
 | PPTX without a usable run, html-slides with at least one | Quality is better and cost is cheaper, as §6 writes it, whatever the owner's preferences. |
 
 ## Limits

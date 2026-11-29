@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { usageOf, usageFromStream, usageWindows, voidCause, sleepsBetween, VOID_CAUSES, readLog, sessionEnv, stagePlugin, FORMATS, MODEL, EFFORT, LIMITS, USAGE_CEILING } from '../lib/session.mjs';
+import { usageOf, usageFromStream, usageWindows, voidCause, sleepsBetween, VOID_CAUSES, readLog, sessionEnv, stagePlugin, skillSource, skillRefusal, folderHash, frozenPptxSkill, FORMATS, MODEL, EFFORT, LIMITS, USAGE_CEILING } from '../lib/session.mjs';
 
 test('the model and effort are those of ADR-016', () => {
   assert.deepEqual([MODEL, EFFORT], ['claude-opus-5-5', 'high']);
@@ -71,7 +71,83 @@ test('the staged plugin holds the html-slides skill and nothing else', () => {
   assert.ok(fs.existsSync(path.join(dir, 'plugin/skills/html-slides/tools/check.mjs')));
   assert.match(provenance.commit, /^[0-9a-f]{40}$/);
   assert.match(provenance.version, /^\d+\.\d+\.\d+$/);
+  assert.equal(provenance.content, folderHash(path.join(dir, 'plugin/skills/html-slides')), 'the record names the content that the session receives');
+  assert.equal(typeof provenance.sameAsReleaseTag, 'boolean');
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// A stand-in for the folder that Claude Desktop keeps the PowerPoint skill in.
+function standInSkill(body) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-pptx-skill-'));
+  fs.mkdirSync(path.join(dir, 'scripts/office'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), body);
+  fs.writeFileSync(path.join(dir, 'scripts/office/validate.py'), 'print("ok")\n');
+  return dir;
+}
+
+test('a skill folder has one hash for its files, whatever running its scripts left beside them', () => {
+  const dir = standInSkill('one');
+  const first = folderHash(dir);
+  fs.mkdirSync(path.join(dir, 'scripts/office/__pycache__'));
+  fs.writeFileSync(path.join(dir, 'scripts/office/__pycache__/validate.cpython-313.pyc'), 'x');
+  fs.writeFileSync(path.join(dir, '.DS_Store'), 'x');
+  assert.equal(folderHash(dir), first);
+  fs.writeFileSync(path.join(dir, 'scripts/office/validate.py'), 'print("changed")\n');
+  assert.notEqual(folderHash(dir), first, 'a changed script changes the hash');
+  const second = folderHash(dir);
+  fs.renameSync(path.join(dir, 'scripts/office/validate.py'), path.join(dir, 'scripts/office/check.py'));
+  assert.notEqual(folderHash(dir), second, 'a renamed file changes the hash');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('a pilot or a campaign keeps the copy of the PowerPoint skill made at its first run', () => {
+  const installed = standInSkill('the skill on the first day');
+  const runs = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-runs-test-'));
+  const before = process.env.GATE_PPTX_SKILL;
+  process.env.GATE_PPTX_SKILL = installed;
+  try {
+    const first = skillSource('pptx', runs);
+    assert.equal(first.dir, path.join(runs, 'skills/pptx'));
+    assert.equal(first.provenance.content, folderHash(installed));
+    assert.equal(skillRefusal(first.provenance, [first.provenance]), null);
+    // Claude Desktop replaces the installed skill: the runs folder still gives the first copy.
+    fs.writeFileSync(path.join(installed, 'SKILL.md'), 'the skill a week later');
+    const later = skillSource('pptx', runs);
+    assert.equal(fs.readFileSync(path.join(later.dir, 'SKILL.md'), 'utf8'), 'the skill on the first day');
+    assert.equal(later.provenance.content, first.provenance.content);
+    assert.equal(later.provenance.copiedAt, first.provenance.copiedAt);
+    assert.notEqual(skillSource('pptx').provenance.content, first.provenance.content, 'without a runs folder the installed copy is described');
+    const staged = path.join(runs, 'plugin');
+    assert.equal(stagePlugin('pptx', staged, runs).content, folderHash(path.join(staged, 'skills/pptx')));
+    // A copy changed by hand is refused.
+    fs.writeFileSync(path.join(runs, 'skills/pptx/SKILL.md'), 'edited in the runs folder');
+    assert.match(skillRefusal(skillSource('pptx', runs).provenance, [first.provenance]), /was changed after it was made/);
+    assert.equal(frozenPptxSkill(runs).content, first.provenance.content, 'the note keeps the hash of the copy as it was made');
+  } finally {
+    if (before === undefined) delete process.env.GATE_PPTX_SKILL; else process.env.GATE_PPTX_SKILL = before;
+    fs.rmSync(installed, { recursive: true, force: true });
+    fs.rmSync(runs, { recursive: true, force: true });
+  }
+});
+
+test('a run is refused with a skill that its record would not describe', () => {
+  const released = { skill: 'html-slides', version: '0.7.3', commit: 'a'.repeat(40), uncommittedChanges: false, releaseTag: 'v0.7.3', sameAsReleaseTag: true, content: '1'.repeat(64) };
+  assert.equal(skillRefusal(released), null);
+  assert.equal(skillRefusal(released, [released, { ...released }]), null);
+  assert.match(skillRefusal({ ...released, uncommittedChanges: true }), /uncommitted changes/);
+  assert.match(skillRefusal(released, [{ ...released, commit: 'b'.repeat(40), content: '2'.repeat(64) }]), /not the copy that earlier runs in this folder used \(0\.7\.3, bbbbbbb, content 22222222 then; 0\.7\.3, aaaaaaa, content 11111111 now\)/);
+  const pptx = { skill: 'pptx', updatedAt: '2026-11-27T19:00:24Z', content: '3'.repeat(64) };
+  assert.match(skillRefusal(pptx, [{ ...pptx, content: '4'.repeat(64) }]), /the pptx skill is not the copy/);
+  assert.equal(skillRefusal(pptx, [{ skill: 'pptx' }]), null, 'a record made before the content was recorded says nothing');
+});
+
+test('a campaign waits for the release of the html-slides skill; a pilot does not', () => {
+  const merged = { skill: 'html-slides', version: '0.7.3', commit: 'a'.repeat(40), uncommittedChanges: false, releaseTag: null, sameAsReleaseTag: false, content: '1'.repeat(64) };
+  assert.equal(skillRefusal(merged), null);
+  assert.match(skillRefusal(merged, [], { campaign: true }), /released skill.*no release tag v0\.7\.3/);
+  assert.match(skillRefusal({ ...merged, releaseTag: 'v0.7.3' }, [], { campaign: true }), /differs from its release tag v0\.7\.3/);
+  assert.equal(skillRefusal({ ...merged, releaseTag: 'v0.7.3', sameAsReleaseTag: true }, [], { campaign: true }), null);
+  assert.equal(skillRefusal({ skill: 'pptx', content: '3'.repeat(64) }, [], { campaign: true }), null);
 });
 
 const call = (id, usage, extra = {}) => ({ type: 'assistant', message: { id, model: 'claude-opus-5-5', usage, content: [] }, ...extra });

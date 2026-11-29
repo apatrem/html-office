@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT, listBriefs, loadBrief } from './lib/briefs.mjs';
-import { FORMATS, MODEL, EFFORT, LIMITS, USAGE_CEILING, VOID_CAUSES, readLog, usageFromStream, usageWindows, voidCause, sleepsBetween, runSession, probe, stagePlugin, generationPrompt, editPrompt, claudeStatus, skillSource, sessionEnv, benchFolder } from './lib/session.mjs';
+import { FORMATS, MODEL, EFFORT, LIMITS, USAGE_CEILING, VOID_CAUSES, readLog, usageFromStream, usageWindows, voidCause, sleepsBetween, runSession, probe, stagePlugin, generationPrompt, editPrompt, claudeStatus, skillSource, skillRefusal, sessionEnv, benchFolder } from './lib/session.mjs';
 import * as pptx from './lib/pptx.mjs';
 import * as html from './lib/html.mjs';
 import { render, renderingTools } from './lib/render.mjs';
@@ -120,7 +120,7 @@ function formatCheck(format, file, runs) {
     return { ran: true, passed: r.status === 0, tool: 'check.mjs', output: (r.stdout + r.stderr).trim().slice(-800) };
   }
   const env = sessionEnv(runs);
-  const validator = path.join(skillSource('pptx').dir, 'scripts/office/validate.py');
+  const validator = path.join(skillSource('pptx', runs).dir, 'scripts/office/validate.py');
   for (const python of ['python', 'python3']) {
     if (spawnSync(python, ['-c', 'import lxml, defusedxml'], { env }).status !== 0) continue;
     const r = spawnSync(python, [validator, file], { env, encoding: 'utf8', timeout: 180000 });
@@ -190,6 +190,12 @@ async function oneRun(runs, subject, format, run) {
   if (resume && !args.resume) die(`subject ${subject}, ${format}, run ${run}: its generation is recorded and the run stopped before its edits. Continue it with: gate.mjs run --runs ${runs} --subject ${subject} --format ${format} --run ${run} --resume`);
   const say = message => console.log(`[${clock()}] subject ${subject}, ${format}, run ${run}: ${message}`);
 
+  // The record names the skill by its commit and its content: the session must receive that copy,
+  // and every run of this folder the same one.
+  const used = [...records(runs).filter(other => other.format === format).map(other => other.skill), ...(resume ? [readJson(generationFile).skill] : [])];
+  const unfit = skillRefusal(skillSource(format, runs).provenance, used, { campaign: command === 'campaign' });
+  if (unfit) die(`subject ${subject}, ${format}, run ${run}: not started, ${unfit}`);
+
   const level = await usageLevel(runs);
   const refusal = usageAllows(level);
   if (refusal) { console.log(`[${clock()}] subject ${subject}, ${format}, run ${run}: not started, ${refusal}`); return { notStarted: refusal }; }
@@ -207,7 +213,7 @@ async function oneRun(runs, subject, format, run) {
       bench: { commit: git('rev-parse', 'HEAD'), uncommittedChanges: !!git('status', '--porcelain', '--', 'tools/gate-bench', 'docs/gate') },
       machine: { platform: `${os.platform()} ${os.release()}`, cpus: os.cpus().length, memoryGb: Math.round(os.totalmem() / 2 ** 30) }, usageBefore: level };
     // 1. Generation, in a new session.
-    record.skill = stagePlugin(format, path.join(folder, 'plugin-gen'));
+    record.skill = stagePlugin(format, path.join(folder, 'plugin-gen'), runs);
     say('generation');
     const session = await runSession({ cwd: path.join(folder, 'gen'), prompt: generationPrompt(format, brief), plugin: path.join(folder, 'plugin-gen'), runs, log: path.join(folder, 'gen.log.jsonl'), timeoutMinutes: LIMITS.generationMinutes });
     generation = record.generation = { ...sessionRecord(session), fileProduced: fs.existsSync(path.join(folder, 'gen', f.file)) };
@@ -238,7 +244,8 @@ async function oneRun(runs, subject, format, run) {
     say(record.move.unreadable ? `no move: ${record.move.unreadable}` : `move applied to ${record.move.targets.filter(t => t.resolved).length} of ${record.move.targets.length} targets`);
 
     // 3. The three edits, in another new session that is given the file and nothing else.
-    stagePlugin(format, path.join(folder, 'plugin-edit'));
+    const atEdits = stagePlugin(format, path.join(folder, 'plugin-edit'), runs);
+    if (record.skill?.content && atEdits.content !== record.skill.content) die(`subject ${subject}, ${format}, run ${run}: the ${format} skill changed since this run's generation, and the edits were not started. With the skill of the generation back in place, continue with: gate.mjs run --runs ${runs} --subject ${subject} --format ${format} --run ${run} --resume`);
     fs.mkdirSync(path.join(folder, 'edit'), { recursive: true });
     fs.copyFileSync(moved, path.join(folder, 'edit', f.file));
     say('edits');
@@ -394,7 +401,8 @@ function sampleCompare(runs) {
 if (command === 'doctor') {
   const runs = runsFolder();
   console.log(JSON.stringify({ runs, bench: { commit: git('rev-parse', 'HEAD') }, requested: { model: MODEL, effort: EFFORT }, limits: LIMITS, usageCeiling: USAGE_CEILING,
-    skills: Object.fromEntries(Object.keys(FORMATS).map(format => { try { return [format, skillSource(format).provenance]; } catch (error) { return [format, { error: error.message }]; } })), environment: environment(runs) }, null, 2));
+    skills: Object.fromEntries(Object.keys(FORMATS).map(format => { try { const seen = skillSource(format).provenance; const kept = format === 'pptx' && fs.existsSync(path.join(runs, 'skills/pptx.json')) ? skillSource(format, runs).provenance : null;
+      return [format, { ...seen, ...(kept ? { copyInRunsFolder: kept, installedCopyDiffers: kept.content !== seen.content } : {}), pilot: skillRefusal(kept ?? seen) ?? 'ready', campaign: skillRefusal(kept ?? seen, [], { campaign: true }) ?? 'ready' }]; } catch (error) { return [format, { error: error.message }]; } })), environment: environment(runs) }, null, 2));
 } else if (command === 'usage') {
   const runs = runsFolder();
   const level = await usageLevel(runs);
