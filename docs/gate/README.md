@@ -267,10 +267,10 @@ And those of the bench itself:
 ## Tests
 
 ```bash
-node --test tools/gate-bench/tests/*.test.mjs        # grid, briefs, .pptx move, count, session and record reading
+node --test tools/gate-bench/tests/*.test.mjs        # grid, briefs, .pptx move, count, session and record reading (part of npm test)
 node tools/gate-bench/tests/html-move.browser.mjs    # the html-slides move, in Chromium
 node tools/gate-bench/tests/run-flow.browser.mjs     # one whole run with a stand-in for the claude command: finished, failed, void, interrupted
 node tools/gate-bench/edit-cost.mjs --check          # the committed token table is current
 ```
 
-The grid's tests cover every cell, the exact boundaries (0.50, 0.75, 0.80, 1.20, 1.25) and the zero cases, on invented inputs. These suites are not yet part of `npm test` or of the CI workflow.
+The grid's tests cover every cell, the exact boundaries (0.50, 0.75, 0.80, 1.20, 1.25) and the zero cases, on invented inputs. The first suite is part of `npm test`, and so of the `test` job of CI: it needs Node, `git`, `zip` and `unzip` only, and takes under a second (0.7 s for 73 tests on the measuring Mac, 30 November 2026). The other three run by hand: the two browser scripts need Chromium and a minute or two, and the token table needs the tokenizer of `tools/engine-assessment`. A change that touches only `docs/` skips the `test` job, so a change to a brief alone is not checked by CI: run the first suite before committing it.

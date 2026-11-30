@@ -59,6 +59,9 @@ test('every test file is run by a suite or by the workflow', () => {
   // npm test (the test job) names its files one by one; the packages' unit suites take a glob (checked above).
   const missing = (suite, files) => files.filter(file => !new RegExp(`(^|\\s)${file.replace(/[.*/]/g, '\\$&')}(\\s|$)`).test(suite));
   assert.deepEqual(missing(script('package.json', 'test'), list('tests', name => name.endsWith('.test.mjs'))), []);
+  // The unit suite of the gate bench (ADR-016) is taken by a glob too: Node only, under a second.
+  assert.deepEqual(missing(script('package.json', 'test'), ['tools/gate-bench/tests/*.test.mjs']), []);
+  assert.ok(list('tools/gate-bench/tests', name => name.endsWith('.test.mjs')).length >= 6);
   for (const pkg of ['data', 'text']) {
     // Data runs its list through the pool runner (below); Text chains its scripts in the npm script.
     const chain = pkg === 'data' ? DATA_BROWSER_SCRIPTS.map(name => `node tests/${name}`).join(' && ') : script(`packages/${pkg}/package.json`, 'test:browser');
