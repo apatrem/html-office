@@ -1,0 +1,66 @@
+{
+  "generatedAt": "2026-12-07T21:22:26.973Z",
+  "runs": [
+    {
+      "subject": 3,
+      "format": "html-slides",
+      "run": 1,
+      "generationFinished": true,
+      "editsFinished": true,
+      "opens": true,
+      "checksPassed": true,
+      "blocking": 0,
+      "minor": 0,
+      "movesKept": true,
+      "milliseconds": 175462,
+      "tokens": 1144299,
+      "generationMs": 91178,
+      "editsMs": 84284,
+      "costUsd": 1.3156560000000002,
+      "pages": 9,
+      "movesApplied": 3,
+      "movesNotApplied": 0,
+      "skill": {
+        "skill": "html-slides",
+        "source": "plugin/skills/html-slides of this repository",
+        "version": "0.7.3",
+        "commit": "4d983dfd816bdf41544c80e63388f29345170758",
+        "uncommittedChanges": false,
+        "releaseTag": null,
+        "sameAsReleaseTag": false,
+        "skillMd": "a665c33b9157fff0938c767f4bc3f1b8498e69f9bae8130f55f3cfe202591253",
+        "content": "8b10c18d28c89bb86be95b45732bb7c22a6721f0cfed6dc89639c5e469d0621e"
+      }
+    },
+    {
+      "subject": 3,
+      "format": "pptx",
+      "run": 1,
+      "generationFinished": true,
+      "editsFinished": true,
+      "opens": true,
+      "checksPassed": true,
+      "blocking": 0,
+      "minor": 0,
+      "movesKept": true,
+      "milliseconds": 405761,
+      "tokens": 2287089,
+      "generationMs": 249733,
+      "editsMs": 156028,
+      "costUsd": 2.4553664,
+      "pages": 9,
+      "movesApplied": 3,
+      "movesNotApplied": 0,
+      "skill": {
+        "skill": "pptx",
+        "source": "the anthropic-skills plugin installed by Claude Desktop (not part of this repository), copied into the runs folder",
+        "updatedAt": "2026-12-05T00:00:20.033540Z",
+        "copiedAt": "2026-12-07T21:09:50.333Z",
+        "changedSinceCopied": false,
+        "skillMd": "df42e413911724d993faff3809ab3325dc5d64bad9871a572c23cf326b4f9246",
+        "content": "b492dfb5cc8b29f9c63c5e926bd68a69ab9e38302b1c36f07d81372d4dd49172"
+      }
+    }
+  ],
+  "problems": []
+}

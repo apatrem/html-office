@@ -119,16 +119,18 @@ node tools/gate-bench/gate.mjs usage --runs ~/gate-bench-runs/<name>    # the lo
 Each skill runs with what its own instructions list as available, already installed; installing is not part of what is measured, and the sessions may not install anything. For html-slides this is Node and Playwright 1.62.1 with Chromium, which the repository already has. The PowerPoint skill's `SKILL.md` lists `pptxgenjs`, four Python libraries, LibreOffice (`soffice`) and `pdftoppm` for its own checks, and four packages for icons. The owner chose on 27 November 2026 to install them as they are, with no substitute:
 
 ```bash
-brew install --cask libreoffice
+brew install --cask libreoffice-still
 brew install poppler
 npm install --prefix ~/gate-bench-runs pptxgenjs@4.0.1 react@19.3.1 react-dom@19.3.1 react-icons@5.7.0 sharp@0.35.5
 python3 -m venv ~/gate-bench-runs/pyenv
 ~/gate-bench-runs/pyenv/bin/pip install python-pptx Pillow lxml defusedxml
 ```
 
+LibreOffice comes from the cask `libreoffice-still`: on 3 December 2026 the cask `libreoffice` carried a stale checksum, both casks pointed to the same 26.8.3 file, and the downloaded file matched the publisher's own SHA-256. `npm install --prefix` removes the two links to Playwright that the bench keeps in the bench folder's `node_modules`; `doctor` and every run put them back.
+
 The npm packages and the Python environment live in the bench folder, outside this repository. A session finds them through its `PATH` (`pyenv/bin` first, which gives `python`) and through Node's lookup of `node_modules` in the folders above its own.
 
-The measuring machine's setup, for the pilot of 28 November 2026:
+The measuring machine's setup, for the pilot of 7 December 2026:
 
 | Item | Version | Source |
 | --- | --- | --- |
@@ -136,11 +138,14 @@ The measuring machine's setup, for the pilot of 28 November 2026:
 | Node | 26.0.0 | Homebrew |
 | Claude Code (command line) | 2.1.332, logged in with a claude.ai subscription | |
 | Codex CLI | 0.171.0 | |
-| Microsoft PowerPoint | 16.115.2 | |
-| html-slides skill | 0.7.3, `plugin/skills/html-slides` at commit `4d983df` (merged into `main` by #133; not published yet on 29 November 2026: no tag `v0.7.3`) | This repository |
+| Microsoft PowerPoint | 16.115.3 | |
+| html-slides skill | 0.7.3, `plugin/skills/html-slides` at commit `4d983df` (the folder of the tag `v0.7.3`, published on 7 December 2026 after the pilot's runs) | This repository |
 | Playwright, Chromium | 1.62.1, build 1234 | `npm ci` in this repository |
-| PowerPoint skill | `pptx` of the `anthropic-skills` plugin, updated 27 November 2026; SHA-256 of its `SKILL.md` `dcc7c16b…`. It replaced the copy of 16 November (`c01efd47…`) while the kit was being built; what it lists as preinstalled did not change | Claude Desktop |
-| LibreOffice, poppler, the npm packages, the Python environment | Not installed yet at this commit; versions are recorded here when they are | The commands above |
+| PowerPoint skill | `pptx` of the `anthropic-skills` plugin, updated 5 December 2026; SHA-256 of its `SKILL.md` `df42e413…`. Claude Desktop replaced it twice while the kit was being built (copies of 16 November, `c01efd47…`, and 27 November, `dcc7c16b…`); what it lists as preinstalled did not change | Claude Desktop |
+| LibreOffice (`soffice`) | 26.8.3.1 | Homebrew cask `libreoffice-still` |
+| poppler (`pdftoppm`) | 26.12.0 | Homebrew |
+| npm packages of the bench folder | pptxgenjs 4.0.1, react 19.3.1, react-dom 19.3.1, react-icons 5.7.0, sharp 0.35.5 | npm |
+| Python environment of the bench folder | Python 3.14.7; python-pptx 1.0.2, Pillow 13.0.0, lxml 6.2.1, defusedxml 0.7.1 | `venv`, pip |
 
 `doctor` prints these values, and says whether a pilot and a campaign would start with the skills as they are.
 
@@ -174,7 +179,7 @@ node tools/gate-bench/gate.mjs run --runs ~/gate-bench-runs/campaign --subject 2
 node tools/gate-bench/gate.mjs void --runs ~/gate-bench-runs/campaign --subject 2 --format pptx --run 3 --cause network --evidence "router down from 14:02 to 14:40"
 ```
 
-The pilot's two runs are extra: they have their own runs folder and do not enter the campaign's results (ADR-016 §8).
+The pilot's two runs are extra: they have their own runs folder and do not enter the campaign's results (ADR-016 §8). The pilot ran on 7 December 2026: [its report](pilot-2026-12-07/REPORT.md) gives what worked, what broke, the measures of its two runs and an estimate for a campaign. The campaign is on hold since that day: the owner wants real projects instead of fictional briefs, and ADR-016 is to be amended first; the report lists what that changes in the kit.
 
 What a runs folder holds:
 

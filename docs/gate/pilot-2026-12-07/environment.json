@@ -1,0 +1,32 @@
+{
+  "benchFolder": "~/gate-bench-runs",
+  "htmlSlides": {
+    "node": "v26.0.0",
+    "playwright": "1.62.1",
+    "required": "1.62.1"
+  },
+  "pptx": {
+    "pptxgenjs": "4.0.1",
+    "icons": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "react-icons": "5.7.0",
+      "sharp": "0.35.5"
+    },
+    "python": "python",
+    "pythonVersion": "Python 3.14.7",
+    "pythonLibraries": "python-pptx 1.0.2 Pillow 13.0.0 lxml 6.2.1 defusedxml 0.7.1",
+    "soffice": "LibreOffice 26.8.3.1 082986e0cae7a351ff1aec9515dba3c453aec5c0",
+    "pdftoppm": "pdftoppm version 26.12.0"
+  },
+  "rendering": {
+    "macOS": "27.2.1",
+    "powerpoint": "16.115.3",
+    "chromium": "Playwright, as required by the html-slides skill"
+  },
+  "claude": {
+    "version": "2.1.332 (Claude Code)",
+    "loggedIn": true
+  },
+  "codex": "codex-cli 0.171.0"
+}
