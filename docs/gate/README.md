@@ -139,7 +139,7 @@ The measuring machine's setup, for the pilot of 7 December 2026:
 | Claude Code (command line) | 2.1.332, logged in with a claude.ai subscription | |
 | Codex CLI | 0.171.0 | |
 | Microsoft PowerPoint | 16.115.3 | |
-| html-slides skill | 0.7.3, `plugin/skills/html-slides` at commit `4d983df` (merged into `main` by #133; not published yet on 7 December 2026: no tag `v0.7.3`) | This repository |
+| html-slides skill | 0.7.3, `plugin/skills/html-slides` at commit `4d983df` (the folder of the tag `v0.7.3`, published on 7 December 2026 after the pilot's runs) | This repository |
 | Playwright, Chromium | 1.62.1, build 1234 | `npm ci` in this repository |
 | PowerPoint skill | `pptx` of the `anthropic-skills` plugin, updated 5 December 2026; SHA-256 of its `SKILL.md` `df42e413…`. Claude Desktop replaced it twice while the kit was being built (copies of 16 November, `c01efd47…`, and 27 November, `dcc7c16b…`); what it lists as preinstalled did not change | Claude Desktop |
 | LibreOffice (`soffice`) | 26.8.3.1 | Homebrew cask `libreoffice-still` |
@@ -179,7 +179,7 @@ node tools/gate-bench/gate.mjs run --runs ~/gate-bench-runs/campaign --subject 2
 node tools/gate-bench/gate.mjs void --runs ~/gate-bench-runs/campaign --subject 2 --format pptx --run 3 --cause network --evidence "router down from 14:02 to 14:40"
 ```
 
-The pilot's two runs are extra: they have their own runs folder and do not enter the campaign's results (ADR-016 §8).
+The pilot's two runs are extra: they have their own runs folder and do not enter the campaign's results (ADR-016 §8). The pilot ran on 7 December 2026: [its report](pilot-2026-12-07/REPORT.md) gives what worked, what broke, the measures of its two runs and an estimate for a campaign. The campaign is on hold since that day: the owner wants real projects instead of fictional briefs, and ADR-016 is to be amended first; the report lists what that changes in the kit.
 
 What a runs folder holds:
 

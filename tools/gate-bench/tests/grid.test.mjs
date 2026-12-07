@@ -2,7 +2,7 @@
 // boundaries 0.50, 0.75, 0.80, 1.20 and 1.25, and the zero cases. No figure here comes from a run.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeGrid, report, usable, FORMATS, SUBJECTS, RUNS_PER_CELL } from '../lib/grid.mjs';
+import { computeGrid, report, shownRatio, usable, FORMATS, SUBJECTS, RUNS_PER_CELL } from '../lib/grid.mjs';
 
 const GOOD = { generationFinished: true, editsFinished: true, opens: true, checksPassed: true, movesKept: true, blocking: 0, minor: 0 };
 const ALL = SUBJECTS.length * RUNS_PER_CELL;
@@ -268,4 +268,22 @@ test('the report names the axes, the ratios, the cell and the outcome', () => {
   assert.match(text, /\*\*dearer\*\*/);
   assert.match(text, /R = 1\.200/);
   assert.match(text, /Outcome: \*\*Maintain Slides alone\*\*/);
+});
+
+// Found by the pilot of 7 December 2026: one run per format, 1,144,299 tokens against 2,287,089. The
+// ratio is 0.50033, above the 50 % gain, and the reading printed "R = 0.500" beside "Maintain".
+test('a ratio is never printed as a threshold it does not equal', () => {
+  assert.equal(shownRatio(1144299 / 2287089), '0.5003');
+  assert.equal(shownRatio(0.5), '0.500');
+  assert.equal(shownRatio(0.49996), '0.49996');
+  assert.equal(shownRatio(0.7501), '0.7501');
+  assert.equal(shownRatio(1.2499999), '1.2499999');
+  assert.equal(shownRatio(0.432), '0.432');
+  assert.equal(shownRatio(null), 'n/a');
+  const run = (format, tokens, milliseconds) => ({ subject: 3, format, run: 1, generationFinished: true, editsFinished: true, opens: true, checksPassed: true, blocking: 0, minor: 0, movesKept: true, milliseconds, tokens });
+  const grid = computeGrid({ runs: [run('html-slides', 1144299, 175462), run('pptx', 2287089, 405761)], preferences: {}, sharing: 'not-checked' });
+  assert.equal(grid.cost.value, 'cheaper');
+  assert.equal(grid.cost.gain50, false);
+  assert.match(report(grid), /token ratio 0\.5003, R = 0\.5003;/);
+  assert.match(report(grid), /Grid cell: \*\*Maintain Slides alone\*\*/);
 });

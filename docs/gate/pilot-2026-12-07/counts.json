@@ -1,0 +1,274 @@
+{
+  "deck-6mvy5": {
+    "countedAt": "2026-12-07T21:17:18.047Z",
+    "codex": "codex-cli 0.171.0",
+    "ok": true,
+    "wallMs": 38567,
+    "usage": {
+      "input_tokens": 81119,
+      "cached_input_tokens": 40448,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 915,
+      "reasoning_output_tokens": 765
+    },
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "pagesGiven": 9,
+    "answer": {
+      "page_count_expected": 9,
+      "page_count_seen": 9,
+      "pages": [
+        {
+          "page": 1,
+          "defects": []
+        },
+        {
+          "page": 2,
+          "defects": []
+        },
+        {
+          "page": 3,
+          "defects": []
+        },
+        {
+          "page": 4,
+          "defects": []
+        },
+        {
+          "page": 5,
+          "defects": []
+        },
+        {
+          "page": 6,
+          "defects": []
+        },
+        {
+          "page": 7,
+          "defects": []
+        },
+        {
+          "page": 8,
+          "defects": []
+        },
+        {
+          "page": 9,
+          "defects": []
+        }
+      ]
+    },
+    "blocking": 0,
+    "minor": 0,
+    "pages": [
+      {
+        "page": 1,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 2,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 3,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 4,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 5,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 6,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 7,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 8,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 9,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      }
+    ],
+    "pageCountExpected": 9,
+    "pageCountSeen": 9
+  },
+  "deck-gp6vg": {
+    "countedAt": "2026-12-07T21:17:56.662Z",
+    "codex": "codex-cli 0.171.0",
+    "ok": true,
+    "wallMs": 13775,
+    "usage": {
+      "input_tokens": 40204,
+      "cached_input_tokens": 0,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 397,
+      "reasoning_output_tokens": 296
+    },
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "pagesGiven": 9,
+    "answer": {
+      "page_count_expected": 9,
+      "page_count_seen": 9,
+      "pages": [
+        {
+          "page": 1,
+          "defects": []
+        },
+        {
+          "page": 2,
+          "defects": []
+        },
+        {
+          "page": 3,
+          "defects": []
+        },
+        {
+          "page": 4,
+          "defects": []
+        },
+        {
+          "page": 5,
+          "defects": []
+        },
+        {
+          "page": 6,
+          "defects": []
+        },
+        {
+          "page": 7,
+          "defects": []
+        },
+        {
+          "page": 8,
+          "defects": []
+        },
+        {
+          "page": 9,
+          "defects": []
+        }
+      ]
+    },
+    "blocking": 0,
+    "minor": 0,
+    "pages": [
+      {
+        "page": 1,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 2,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 3,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 4,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 5,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 6,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 7,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 8,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      },
+      {
+        "page": 9,
+        "blocking": 0,
+        "minor": 0,
+        "codes": {},
+        "defects": [],
+        "repeated": 0
+      }
+    ],
+    "pageCountExpected": 9,
+    "pageCountSeen": 9
+  }
+}

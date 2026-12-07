@@ -129,12 +129,12 @@ export function computeGrid({ runs = [], preferences = {}, sharing = 'not-checke
     const fewerMinor = hasD && atMost(dRatio, 3, 4);                                  // D ≤ 0.75
     const moreMinor = hasD ? atLeast(dRatio, 5, 4) : html.minorOfUsable > 0n;          // D ≥ 1.25, or any against none
     if (html.usable < pptx.usable) reasons.push(`fewer usable runs (${html.usable} against ${pptx.usable})`);
-    if (moreMinor) reasons.push(hasD ? `D ≥ 1.25 (${d.toFixed(3)})` : 'html-slides has minor defects and PPTX has none');
+    if (moreMinor) reasons.push(hasD ? `D ≥ 1.25 (${shownRatio(d)})` : 'html-slides has minor defects and PPTX has none');
     if (prefer.pptx >= 3) reasons.push(`the owner prefers PPTX on ${prefer.pptx} subjects`);
     if (reasons.length) quality = 'worse';
     else if (fewerMinor && prefer.pptx <= prefer['html-slides']) {
       quality = 'better';
-      reasons.push(`at least as many usable runs (${html.usable} against ${pptx.usable})`, `D ≤ 0.75 (${d.toFixed(3)})`,
+      reasons.push(`at least as many usable runs (${html.usable} against ${pptx.usable})`, `D ≤ 0.75 (${shownRatio(d)})`,
         `the owner prefers PPTX on ${prefer.pptx} subjects and html-slides on ${prefer['html-slides']}`);
     } else {
       quality = 'equivalent';
@@ -195,7 +195,18 @@ export function computeGrid({ runs = [], preferences = {}, sharing = 'not-checke
   };
 }
 
-const pct = v => (v === null ? 'n/a' : v.toFixed(3));
+// A ratio is printed with three decimals, and with more when three would print it as a threshold
+// that it does not equal: 0.50033 reads "0.5003", never "0.500" beside "the 50 % gain is R ≤ 0.50".
+const THRESHOLDS = [0.5, 0.75, 0.8, 1.2, 1.25];
+export function shownRatio(v) {
+  if (v === null) return 'n/a';
+  for (let digits = 3; digits <= 12; digits++) {
+    const text = v.toFixed(digits);
+    if (!THRESHOLDS.some(threshold => Number(text) === threshold && v !== threshold)) return text;
+  }
+  return String(v);
+}
+const pct = shownRatio;
 const minutes = ms => (ms === null ? 'n/a' : `${(ms / 60000).toFixed(1)} min`);
 const whole = v => (v === null ? 'n/a' : Math.round(v).toLocaleString('en-US'));
 const decimal = v => (v === null ? 'n/a' : v.toFixed(2));
