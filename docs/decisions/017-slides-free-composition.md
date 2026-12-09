@@ -52,7 +52,7 @@ An existing deck keeps the theme it was built with, so its look does not change.
 
 ## Not decided
 
-- A change of the format: an icon set, brand tokens in the charte (title colour, title marker, logo), a full-bleed picture below y 668 on a slide other than the cover and the closing slide (these two layouts already accept one, under a thin frame), cards on the 24 px grid (their gap is 20 px), a dark overlay for a picture under text.
+- A change of the format: an icon set, brand tokens in the charte (title colour, title marker, logo), a full-bleed picture below y 668 on a slide with a footer (the cover and closing layouts already accept one, under a thin frame; the section and quotation layouts are exempt from the limit too), cards on the 24 px grid (their gap is 20 px), a dark overlay for a picture under text.
 - Composition notices in the checker (unequal gaps, edges that almost align, like blocks of unlike sizes, mostly empty frames).
 - The wording of "fill the page": it pulls against leaving room to breathe. The owner asked to test several wordings in generation runs before changing it.
 - A release that carries this skill.

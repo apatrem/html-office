@@ -199,7 +199,7 @@ const blocks = page => page.evaluate(() => {
   return { acc, end: { rule: getComputedStyle(title, '::before').content, top: Math.round((title.getBoundingClientRect().top - box.top) / (box.width / 1280)) },
     filled: read('<div class="cards cols-2"><div class="card" data-t><h3>T</h3>A</div><div class="card n" data-t>B</div></div>')
       .concat(read('<div class="callout" data-t>A</div>'), read('<div class="box bg-tint" data-t><h3>T</h3>A</div>'), read('<div class="box bg-acc" data-t>A</div>'),
-        read('<div class="matrix"><div class="q" data-t>A</div><div class="q on" data-t>B</div><div class="q" data-t>C</div><div class="q" data-t>D</div></div>'), read('<p class="body bg-tint" data-t>A</p>')),
+        read('<div class="matrix"><div class="q" data-t>A</div><div class="q on" data-t>B</div><div class="q" data-t>C</div><div class="q" data-t>D</div></div>'), ...['tint', 'lig', 'mid', 'acc', 'alert', 'dark'].map(k => read(`<p class="body bg-${k}" data-t>A</p>`)).flat()),
     outlined: read('<div class="box" data-t>A</div>'), large: read('<div class="card fs-l" data-t><h3>T</h3>A</div>').concat(read('<div class="box fs-l" data-t><h3>T</h3>A</div>')) };
 });
 test('cards, callouts, boxes, matrix cells and filled text have rounded corners and no accent rule; --radius:0 squares them', async t => {
@@ -208,7 +208,7 @@ test('cards, callouts, boxes, matrix cells and filled text have rounded corners 
   const file = path.join(dir, 'blocks.html');
   fs.writeFileSync(file, current);
   const round = await blocks(await open(t, file, { edit: false }));
-  assert.equal(round.filled.length, 10);
+  assert.equal(round.filled.length, 15);
   for (const b of [...round.filled, ...round.outlined]) assert.deepEqual(b.radii, ['10px', '10px', '10px', '10px']);
   // A filled block may carry a border of its own fill all round (.box), never a rule along one edge.
   for (const b of round.filled) assert.ok(b.edges.every(e => e.startsWith('0px')) || b.edges.every(e => e === b.edges[0]), `no rule along one edge: ${b.edges}`);
