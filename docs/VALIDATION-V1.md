@@ -23,9 +23,9 @@ In short: Claude Opus 5.5 (effort High, Claude Code, a new session per run) gene
 | Step | Who | Status |
 | --- | --- | --- |
 | Release 0.7.3, so that the measurement runs on the corrected version | An agent prepares and publishes at the owner's request | Published on 7 December 2026 ([v0.7.3](https://github.com/apatrem/html-office/releases/tag/v0.7.3)) |
-| Measurement kit: five briefs with their edits, defect list, bench, token cost of an edit on the example decks | An agent | Pending |
-| Pilot: one subject, one run per format (extra runs, not part of the campaign's results); estimated token cost of the campaign | An agent; the owner decides to launch the rest | Pending |
-| Campaign: 30 generations, 30 series of edits | An agent | Pending |
+| Measurement kit: five briefs with their edits, defect list, bench, token cost of an edit on the example decks | An agent | Merged (PR #134) |
+| Pilot: one subject, one run per format (extra runs, not part of the campaign's results); estimated token cost of the campaign | An agent; the owner decides to launch the rest | Done on 7 December 2026 ([report](gate/pilot-2026-12-07/REPORT.md)); it tests the bench and gives no result |
+| Campaign: 30 generations, 30 series of edits | An agent | Not run. On hold since 7 December 2026: the owner wants real projects instead of fictional briefs. A first real project was run outside the campaign ([report](gate/real-project-a-2026-12/REPORT.md)) and led to [ADR-017](decisions/017-slides-free-composition.md) |
 | Defect count on page images | Codex | Pending |
 | Sample of about twenty pages, and a judgement per subject on the PDFs | The owner | Pending |
 | Sharing check: a recipient opens and edits a file on another workstation | The owner | Pending |

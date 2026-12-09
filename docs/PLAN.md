@@ -38,7 +38,7 @@ Merged since 0.7.1:
 
 The following features were approved for later V1 development: V1-01 to V1-05 on 15 October 2026, V1-06 and V1-07 on 18 October 2026. Unless the table says otherwise, they are **planned, not started**. They are product scope and acceptance goals, not frozen implementation specifications or release commitments. Development order and technical details will be settled when each feature starts.
 
-**Paused on 27 November 2026.** V1-02, V1-03, V1-05, V1-06 and V1-07 wait for the outcome of the go/stop measurement ([ADR-016](decisions/016-slides-go-stop-gate.md)): they resume only if it is *continue*.
+**Paused on 27 November 2026.** V1-02, V1-03, V1-05, V1-06 and V1-07 wait for the outcome of the go/stop measurement ([ADR-016](decisions/016-slides-go-stop-gate.md)): they resume only if it is *continue*. V1-06 and V1-07 were written for a skill that fills the catalogue's layouts; since [ADR-017](decisions/017-slides-free-composition.md) the skill composes slides freely, so both need re-reading before they resume.
 
 | ID | Feature | Status |
 | --- | --- | --- |
