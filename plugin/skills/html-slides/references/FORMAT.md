@@ -67,7 +67,7 @@ The theme places `.tracker`, `h1`, `.sticker`, `.source`, and `.cartouche` outsi
 ```
 
 - Only `--x`, `--y`, `--w`, `--h` are allowed in `style`, as unitless numbers.
-- The editor detaches on the first manual move. Use detached slides only for free compositions such as diagrams; otherwise prefer a layout.
+- The editor detaches on the first manual move. A detached slide suits any composed slide; a layout suits a slide whose content it fits as it is.
 - Detachment freezes all elements so neighbours do not move unexpectedly. Styles contain geometry only; colours/fonts still come from classes.
 - Removing `data-detached` and positional styles restores the layout (**Reset layout** in the editor).
 

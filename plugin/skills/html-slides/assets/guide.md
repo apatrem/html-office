@@ -125,7 +125,7 @@ The theme places `.tracker`, `h1`, `.sticker`, `.source`, and `.cartouche` outsi
 ```
 
 - Only `--x`, `--y`, `--w`, `--h` are allowed in `style`, as unitless numbers.
-- The editor detaches on the first manual move. Use detached slides only for free compositions such as diagrams; otherwise prefer a layout.
+- The editor detaches on the first manual move. A detached slide suits any composed slide; a layout suits a slide whose content it fits as it is.
 - Detachment freezes all elements so neighbours do not move unexpectedly. Styles contain geometry only; colours/fonts still come from classes.
 - Removing `data-detached` and positional styles restores the layout (**Reset layout** in the editor).
 
@@ -315,7 +315,7 @@ The checker rejects: unknown layouts/classes/shapes; active scripts except chart
 
 ## Free-composition primitives
 
-Use a detached slide when no archetype fits. Position each element with `--x`, `--y`, `--w`, `--h`, preferably on an 8 px grid, inside x=64–1216 and y=44–668.
+Compose a slide freely by making it detached. Charts (`figure.chart`), tables (`table.t`), and images take coordinates like the classes below. Position each element with `--x`, `--y`, `--w`, `--h`, preferably on an 8 px grid, inside x=64–1216 and y=44–668.
 
 | Class | Appearance |
 | --- | --- |
@@ -328,6 +328,7 @@ Use a detached slide when no archetype fits. Position each element with `--x`, `
 | `.lead`, `.body`, `.t2` | Introduction, body, secondary text |
 | `.hl`, `.neg` | Inline accent emphasis, negative/alert emphasis |
 | `img[data-asset]` | Image with alt text |
+| `.cards.cols-N`, `.steps.cols-N`, `.matrix`, `.stack` | The archetypes' containers in one frame: equal blocks and gaps from the theme; give the frame the height of its content |
 
 ```html
 <section class="slide" id="s07" data-layout="default" data-detached>
@@ -336,12 +337,15 @@ Use a detached slide when no archetype fits. Position each element with `--x`, `
   <div class="box bg-tint" style="--x:64;--y:216;--w:336;--h:168"><h3>Prepare</h3><p>…</p></div>
   <div class="arrow" style="--x:400;--y:272;--w:72;--h:56">→</div>
   <div class="box bg-acc" style="--x:472;--y:216;--w:336;--h:168"><h3>Plant</h3><p>…</p></div>
+  <div class="cards cols-3" style="--x:64;--y:408;--w:1152;--h:136">
+    <div class="card"><h3>Tools</h3>…</div><div class="card"><h3>Seeds</h3>…</div><div class="card"><h3>Water</h3>…</div>
+  </div>
 </section>
 ```
 
 ## Density limits
 
-Title: two lines (roughly 110 characters). Text block: 60 words. List: five bullets. Cards: four, 30 words each. Table: seven rows, five columns. One slide communicates one message; split when needed.
+Title: two lines (roughly 110 characters). One slide communicates one message. Fill the page without overflow and without text below `fs-s`; split when the content does not fit, and merge slides that are each half empty.
 
 # html-slides charts
 
