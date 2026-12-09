@@ -10,7 +10,7 @@ On 7 December 2026 the owner asked for a first test on a real, existing project 
 
 - The bench of the gate kit (`tools/gate-bench/lib/session.mjs`): a new Claude Code session per run, `claude-opus-5-5`, effort `high`, the skill staged as a plugin in an empty folder with the input files, no network, nobody to answer questions. No run was void (usage limit, network outage, sleep or shutdown, as ADR-016 defines it) and none failed: every session ended with its file.
 - PowerPoint skill: the copy frozen for the pilot of 7 December 2026.
-- html-slides skill: release 0.7.3, then drafts of the skill (V1 to V4, local branches that were not pushed), then the two commits of the pull request that carries ADR-017 (V4 and V5 below).
+- html-slides skill: release 0.7.3, then drafts of the skill (V1 to V4, local branches that were not pushed), then the first two commits of the pull request that carries ADR-017 (V4 and V5 below; the runs came before the review fixes of that pull request).
 - Each html deck was checked with `check.mjs`: **0 error on every one**. Each result was rendered to PDF and page images.
 - Time is the session's duration; tokens are all tokens of the session, cache reads included; cost is the price the session reports.
 - Words per slide are counted on the text of the slides, charts excluded.
@@ -72,8 +72,7 @@ Edits: one prompt with three changes (a figure corrected, a glossary slide added
 | N1 | PowerPoint | 6.2 min | 1.14 M | $1.93 | 23 | |
 | N2 | 0.7.3 | 3.8 min | 1.83 M | $1.76 | 21 | 95 |
 | N3 | V4 | 7.1 min | 2.01 M | $2.54 | 19 | 145 |
-
-V5 has not been run without the model presentation yet: the run waits for the usage window of the measuring account.
+| N3b | V5 | 8.9 min | 3.03 M | $2.93 | 20 | 136 |
 
 ## Three edits on a generated deck
 
@@ -102,7 +101,8 @@ This is the reading of the agent that wrote the variants, mostly on reduced page
 - **V3 (B3, B4).** With the short prompt alone, the level of the run where free composition and the model's identity were both asked for (A4): the model's cover picture, logo, title marker, dark cover and closing slide. Pages mix block styles (bordered, tinted, rule on the left, dark), put halves above thirds, and keep 14 to 15 px text in frames that are half empty.
 - **V4 (D1).** Rows of equal cards through containers (nine containers against boxes placed one by one), one neutral fill and one accent block per slide, larger text (1 element at `fs-s` against 19 to 33 with V3; the run without the model, N3, still had 34). Some slides leave the lower quarter empty, as PowerPoint's do.
 - **V5 (D1b).** The same regularity as V4, with one motif through the deck (a numbered mark opening each block, a section label above each title), dark cover and closing slide with the model's pictures, and no accent rule. The session read the model's blocks as square and set `--radius:0`, as the procedure asks, so this run does not show the rounded blocks. Two slides leave their lower third empty.
-- **Without the model (N1, N2, N3).** PowerPoint chooses a palette, icons and dark section slides by itself, in less time and fewer tokens than V4 (6.2 min and 1.14 M against 7.1 min and 2.01 M). V4 fills and composes its content slides in the default theme; its cover and closing slide were the catalogue's plain ones. V5 asks for dark ones by default; that is not verified yet.
+- **Without the model (N1, N2, N3).** PowerPoint chooses a palette, icons and dark section slides by itself, in less time and fewer tokens than V4 (6.2 min and 1.14 M against 7.1 min and 2.01 M). V4 fills and composes its content slides in the default theme; its cover and closing slide were the catalogue's plain ones.
+- **V5 without the model (N3b).** Dark cover and closing slide, rounded blocks without rules, a numbered disc opening each column, one neutral fill and one accent block per slide, 4 elements at `fs-s` against 34 in N3. It costs more than N3 and than PowerPoint (8.9 min and 3.03 M tokens against 6.2 min and 1.14 M), and still has no icon or picture.
 - **PowerPoint keeps an advantage** on icons, on photographs for section slides and on the variety of its diagrams. html-slides has no icon set.
 
 ## Limits
