@@ -8,7 +8,7 @@ On 7 December 2026 the owner asked for a first test on a real, existing project 
 
 ## How the runs were made
 
-- The bench of the gate kit (`tools/gate-bench/lib/session.mjs`): a new Claude Code session per run, `claude-opus-5-5`, effort `high`, the skill staged as a plugin in an empty folder with the input files, no network, nobody to answer questions. A run that produced no file would have been void; none was.
+- The bench of the gate kit (`tools/gate-bench/lib/session.mjs`): a new Claude Code session per run, `claude-opus-5-5`, effort `high`, the skill staged as a plugin in an empty folder with the input files, no network, nobody to answer questions. No run was void (usage limit, network outage, sleep or shutdown, as ADR-016 defines it) and none failed: every session ended with its file.
 - PowerPoint skill: the copy frozen for the pilot of 7 December 2026.
 - html-slides skill: release 0.7.3, then drafts of the skill (V1 to V4, local branches that were not pushed), then the two commits of the pull request that carries ADR-017 (V4 and V5 below).
 - Each html deck was checked with `check.mjs`: **0 error on every one**. Each result was rendered to PDF and page images.

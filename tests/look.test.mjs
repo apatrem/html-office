@@ -181,34 +181,44 @@ test('a charte title font stays on titles whatever the body font', async t => {
 // Blocks are set apart by their fill, not by an accent rule (owner's decision of 9 December 2026): cards, callouts and
 // boxes have rounded corners and no coloured edge, and a charte squares them with --radius:0.
 const blocks = page => page.evaluate(() => {
-  const slide = document.querySelector('#deck > .slide:not([data-layout="cover"])');
+  const slide = document.querySelector('#deck > .slide:not([data-layout="cover"])'), end = document.querySelector('#deck > .slide[data-layout="end"]:not([data-detached])');
+  const acc = (() => { const d = document.createElement('i'); d.style.color = 'var(--acc)'; slide.append(d); const v = getComputedStyle(d).color; d.remove(); return v; })();
+  // Every leaf the html names with data-t: its four corner radii and its four edges ("width colour").
   const read = html => {
     slide.insertAdjacentHTML('beforeend', html);
-    const el = slide.lastElementChild, leaf = el.matches('.cards') ? el.firstElementChild : el, c = getComputedStyle(leaf);
-    const out = { radius: c.borderTopLeftRadius, edges: ['Top', 'Right', 'Bottom', 'Left'].map(k => `${c[`border${k}Width`]} ${c[`border${k}Color`]}`) };
+    const el = slide.lastElementChild;
+    const out = [...(el.matches('[data-t]') ? [el] : []), ...el.querySelectorAll('[data-t]')].map(leaf => {
+      const c = getComputedStyle(leaf);
+      return { radii: ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(k => c[`border${k}Radius`]),
+        edges: ['Top', 'Right', 'Bottom', 'Left'].map(k => `${c[`border${k}Width`]} ${c[`border${k}Color`]}`), h3: leaf.querySelector('h3') && getComputedStyle(leaf.querySelector('h3')).fontSize };
+    });
     el.remove();
     return out;
   };
-  const acc = (() => { const d = document.createElement('i'); d.style.color = 'var(--acc)'; slide.append(d); const v = getComputedStyle(d).color; d.remove(); return v; })();
-  const heading = html => { slide.insertAdjacentHTML('beforeend', html); const el = slide.lastElementChild, v = getComputedStyle(el.querySelector('h3')).fontSize; el.remove(); return v; };
-  return { acc, h3: ['card', 'card fs-l', 'box', 'box fs-l'].map(c => heading(`<div class="${c}"><h3>T</h3>A</div>`)), card: read('<div class="cards cols-2"><div class="card">A</div><div class="card n">B</div></div>'), callout: read('<div class="callout">A</div>'),
-    box: read('<div class="box">A</div>'), tint: read('<div class="box bg-tint">A</div>') };
+  const title = end.querySelector('h1'), box = end.getBoundingClientRect();
+  return { acc, end: { rule: getComputedStyle(title, '::before').content, top: Math.round((title.getBoundingClientRect().top - box.top) / (box.width / 1280)) },
+    filled: read('<div class="cards cols-2"><div class="card" data-t><h3>T</h3>A</div><div class="card n" data-t>B</div></div>')
+      .concat(read('<div class="callout" data-t>A</div>'), read('<div class="box bg-tint" data-t><h3>T</h3>A</div>'), read('<div class="box bg-acc" data-t>A</div>'),
+        read('<div class="matrix"><div class="q" data-t>A</div><div class="q on" data-t>B</div><div class="q" data-t>C</div><div class="q" data-t>D</div></div>'), read('<p class="body bg-tint" data-t>A</p>')),
+    outlined: read('<div class="box" data-t>A</div>'), large: read('<div class="card fs-l" data-t><h3>T</h3>A</div>').concat(read('<div class="box fs-l" data-t><h3>T</h3>A</div>')) };
 });
-test('cards, callouts and boxes have rounded corners, no accent rule and a heading above their text; --radius:0 squares them', async t => {
+test('cards, callouts, boxes, matrix cells and filled text have rounded corners and no accent rule; --radius:0 squares them', async t => {
   // The example deck keeps the theme it was built with: give it the current one, as `deck.mjs new` does.
   const current = setZone(original, 'theme', '\n' + asset('theme.css') + '\n');
   const file = path.join(dir, 'blocks.html');
   fs.writeFileSync(file, current);
   const round = await blocks(await open(t, file, { edit: false }));
-  for (const k of ['card', 'callout', 'box', 'tint']) {
-    assert.equal(round[k].radius, '10px', `${k}: default radius`);
-    for (const edge of round[k].edges) assert.ok(edge.startsWith('0px') || !edge.endsWith(round.acc), `${k}: no accent edge (${edge})`);
-  }
-  assert.ok(round.card.edges.every(e => e.startsWith('0px')) && round.callout.edges.every(e => e.startsWith('0px')), 'cards and callouts have no border');
-  assert.deepEqual(round.h3, ['16px', '21.5px', '16px', '21px'], 'a block heading stays above its text when the block takes fs-l');
-  fs.writeFileSync(file, setZone(current, 'charte', zone(current, 'charte').replace('--font:Arial, Helvetica, sans-serif;', '--font:Arial, Helvetica, sans-serif;--radius:0;')));
+  assert.equal(round.filled.length, 10);
+  for (const b of [...round.filled, ...round.outlined]) assert.deepEqual(b.radii, ['10px', '10px', '10px', '10px']);
+  // A filled block may carry a border of its own fill all round (.box), never a rule along one edge.
+  for (const b of round.filled) assert.ok(b.edges.every(e => e.startsWith('0px')) || b.edges.every(e => e === b.edges[0]), `no rule along one edge: ${b.edges}`);
+  for (const b of round.filled.slice(0, 3)) assert.ok(b.edges.every(e => e.startsWith('0px')), `cards and callouts have no border: ${b.edges}`);
+  assert.ok(round.outlined[0].edges.every(e => e.startsWith('1px') && !e.endsWith(round.acc)), 'an outlined box keeps its neutral border');
+  assert.deepEqual([round.filled[0].h3, round.filled[3].h3, ...round.large.map(b => b.h3)], ['16px', '16px', '21.5px', '21px'], 'a block heading keeps its size, and stays above the text of a block that takes fs-l');
+  assert.deepEqual(round.end, { rule: 'none', top: 293 }, 'no rule above the closing title, whose text stays where it was');
+  fs.writeFileSync(file, setZone(current, 'charte', zone(current, 'charte') + '\n:root{--radius:0}\n'));
   const square = await blocks(await open(t, file, { edit: false }));
-  for (const k of ['card', 'callout', 'box', 'tint']) assert.equal(square[k].radius, '0px', `${k}: --radius:0`);
+  for (const b of [...square.filled, ...square.outlined]) assert.deepEqual(b.radii, ['0px', '0px', '0px', '0px']);
 });
 
 test('focus returns to the settings-bar button, also from the File menu and when leaving edit mode', async t => {

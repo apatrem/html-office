@@ -33,13 +33,13 @@ The skill describes how to read a model `.pptx` (theme, masters, media), write t
 
 ### 4. Composition rules
 
-One column grid per slide (two, three or four columns, or 760 + 368 px, with 24 px gutters) and one 24 px gap everywhere. Title, content and source at the same place from slide to slide. Like blocks alike, through the catalogue's containers (`.cards`, `.steps`, `.matrix`) placed in one frame. Text in blocks at 16 px or more, and sized to its frame. One neutral fill and one accent. Every slide carries a visual element, one motif repeats through the deck, and the cover and closing slide are dark by default. The visual check compares each slide with its neighbours. The deck is fitted to its use: spoken or read alone.
+One column grid per slide (two, three or four columns, or 760 + 368 px, with 24 px gutters) and one 24 px gap between frames (the catalogue's containers keep their own inner gap: 20 px between cards, 8 px between steps, 6 px between matrix cells). Title, content and source at the same place from slide to slide. Like blocks alike, through the catalogue's containers (`.cards`, `.steps`, `.matrix`) placed in one frame. Text in blocks at 16 px or more, and sized to its frame. One neutral fill and one accent. Every slide carries a visual element, one motif repeats through the deck, and the cover and closing slide are dark by default. The visual check compares each slide with its neighbours. The deck is fitted to its use: spoken or read alone.
 
 These are the skill's own wording of common design practice. The PowerPoint skill was read to understand why its output looks regular; none of its text is reproduced.
 
 ### 5. Blocks without accent rules
 
-The theme no longer draws an accent rule on top of a card, on the left of a callout or above the closing title: a block is set apart by its fill. Cards, callouts, boxes, matrix cells and filled text blocks have rounded corners, 10 px by default; a charte sets `--radius:0` for square corners. The heading of a card or a box scales with the block's text size. The skill forbids accent rules and stripes as decoration; a recurring mark of the user's own brand is not decoration.
+The theme no longer draws an accent rule on top of a card, on the left of a callout or above the closing title: a block is set apart by its fill. The closing title keeps its place (its text starts 293 px from the top, where it started under the rule). Cards, callouts, boxes, matrix cells and filled text blocks have rounded corners, 10 px by default; a charte sets `--radius:0` for square corners. The heading of a card or a box scales with the block's text size. The skill forbids accent rules and stripes as decoration; a recurring mark of the user's own brand is not decoration.
 
 An existing deck keeps the theme it was built with, so its look does not change. `default.css` is not changed, so the Data and Text skills, which copy it, are not touched.
 
@@ -52,7 +52,7 @@ An existing deck keeps the theme it was built with, so its look does not change.
 
 ## Not decided
 
-- A change of the format: an icon set, brand tokens in the charte (title colour, title marker, logo), a full-bleed picture below y 668 on a slide without footer, a dark overlay for a picture under text.
+- A change of the format: an icon set, brand tokens in the charte (title colour, title marker, logo), a full-bleed picture below y 668 on a slide other than the cover and the closing slide (these two layouts already accept one, under a thin frame), cards on the 24 px grid (their gap is 20 px), a dark overlay for a picture under text.
 - Composition notices in the checker (unequal gaps, edges that almost align, like blocks of unlike sizes, mostly empty frames).
 - The wording of "fill the page": it pulls against leaving room to breathe. The owner asked to test several wordings in generation runs before changing it.
 - A release that carries this skill.

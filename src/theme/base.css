@@ -202,7 +202,7 @@ col[data-width="1"]{width:1%}col[data-width="2"]{width:2%}col[data-width="3"]{wi
 .slide[data-layout="cover"]:not([data-detached]) > .lead{left:72px;width:700px;top:360px}
 .slide[data-layout="cover"]:not([data-detached]) > .note{left:72px;bottom:120px;width:560px}
 .slide[data-layout="cover"]:not([data-detached]) > .tracker,.slide[data-layout="end"]:not([data-detached]) > .tracker{left:72px;bottom:44px}
-.slide[data-layout="end"]:not([data-detached]) > h1{left:72px;right:420px;top:262px}
+.slide[data-layout="end"]:not([data-detached]) > h1{left:72px;right:420px;top:293px}
 .slide[data-layout="end"]:not([data-detached]) > .lead{left:72px;top:340px;width:700px}
 .slide .cartouche{right:28px;bottom:28px;display:flex;border-top:1px solid var(--bd);background:var(--bg);margin:0}
 .slide .cartouche > div{border-left:1px solid var(--bd);padding:8px 12px;font-size:13px;font-weight:700;color:var(--ink)}
