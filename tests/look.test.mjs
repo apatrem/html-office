@@ -178,6 +178,39 @@ test('a charte title font stays on titles whatever the body font', async t => {
   assert.match(now.title, /^Georgia/);
 });
 
+// Blocks are set apart by their fill, not by an accent rule (owner's decision of 9 December 2026): cards, callouts and
+// boxes have rounded corners and no coloured edge, and a charte squares them with --radius:0.
+const blocks = page => page.evaluate(() => {
+  const slide = document.querySelector('#deck > .slide:not([data-layout="cover"])');
+  const read = html => {
+    slide.insertAdjacentHTML('beforeend', html);
+    const el = slide.lastElementChild, leaf = el.matches('.cards') ? el.firstElementChild : el, c = getComputedStyle(leaf);
+    const out = { radius: c.borderTopLeftRadius, edges: ['Top', 'Right', 'Bottom', 'Left'].map(k => `${c[`border${k}Width`]} ${c[`border${k}Color`]}`) };
+    el.remove();
+    return out;
+  };
+  const acc = (() => { const d = document.createElement('i'); d.style.color = 'var(--acc)'; slide.append(d); const v = getComputedStyle(d).color; d.remove(); return v; })();
+  const heading = html => { slide.insertAdjacentHTML('beforeend', html); const el = slide.lastElementChild, v = getComputedStyle(el.querySelector('h3')).fontSize; el.remove(); return v; };
+  return { acc, h3: ['card', 'card fs-l', 'box', 'box fs-l'].map(c => heading(`<div class="${c}"><h3>T</h3>A</div>`)), card: read('<div class="cards cols-2"><div class="card">A</div><div class="card n">B</div></div>'), callout: read('<div class="callout">A</div>'),
+    box: read('<div class="box">A</div>'), tint: read('<div class="box bg-tint">A</div>') };
+});
+test('cards, callouts and boxes have rounded corners, no accent rule and a heading above their text; --radius:0 squares them', async t => {
+  // The example deck keeps the theme it was built with: give it the current one, as `deck.mjs new` does.
+  const current = setZone(original, 'theme', '\n' + asset('theme.css') + '\n');
+  const file = path.join(dir, 'blocks.html');
+  fs.writeFileSync(file, current);
+  const round = await blocks(await open(t, file, { edit: false }));
+  for (const k of ['card', 'callout', 'box', 'tint']) {
+    assert.equal(round[k].radius, '10px', `${k}: default radius`);
+    for (const edge of round[k].edges) assert.ok(edge.startsWith('0px') || !edge.endsWith(round.acc), `${k}: no accent edge (${edge})`);
+  }
+  assert.ok(round.card.edges.every(e => e.startsWith('0px')) && round.callout.edges.every(e => e.startsWith('0px')), 'cards and callouts have no border');
+  assert.deepEqual(round.h3, ['16px', '21.5px', '16px', '21px'], 'a block heading stays above its text when the block takes fs-l');
+  fs.writeFileSync(file, setZone(current, 'charte', zone(current, 'charte').replace('--font:Arial, Helvetica, sans-serif;', '--font:Arial, Helvetica, sans-serif;--radius:0;')));
+  const square = await blocks(await open(t, file, { edit: false }));
+  for (const k of ['card', 'callout', 'box', 'tint']) assert.equal(square[k].radius, '0px', `${k}: --radius:0`);
+});
+
 test('focus returns to the settings-bar button, also from the File menu and when leaving edit mode', async t => {
   const p = await open(t);
   const focused = () => p.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.textContent.trim());
