@@ -170,6 +170,14 @@ Run this on a copy of `data-pnl.html`, in Chrome, then Safari and Firefox for st
    - Each theme of Theme & font keeps one neutral fill for the blocks; text stays readable on every fill.
    - `slides-catalogue.html` itself (previous theme) still shows square blocks with their rules: an existing deck is not changed.
 
+9. **Icons, block sizes and the composed example ([ADR-018](decisions/018-slides-icons-defaults-review-aids.md))**. Build the example of the checkout: `node plugin/skills/html-slides/tools/deck.mjs new dist/latest/slides-composed.html --title "Composed example" --footer "Fictional data" --content plugin/skills/html-slides/examples/composed-content.html --force`, then `deck.mjs pack` it and open it.
+   - Slides 2, 4 and 5 show white icons on round accent badges, drawn sharp at any zoom; the text of cards, boxes and callouts reads at the size of the body text; the three cards of slide 5 are as high as each other and 24 px apart.
+   - Edit: an icon is selected, moved, resized (it keeps its proportions) and deleted like a picture; Cmd/Ctrl+Z restores it. Copy slide 5 into another deck: the icons arrive with it.
+   - Theme & font › Green: the badges turn green and the icons stay white. An icon without a badge keeps the blue it was embedded with: this is the documented limit, not a defect.
+   - Present, then File › Print and the PDF: icons and badges are there, with no grey box around an icon.
+   - Save the deck and open the saved file in a text editor: the licence notices at the head of the engine script name `Lucide Icons and Contributors` with the ISC text. (Slides has no notices window; the file carries them.)
+   - `plugin/skills/html-slides/references/composed.png` shows the same six slides as the deck.
+
 ## 4. All three products
 
 1. **Third-party notices (L01)**: Help › Third-party notices opens collapsed, readable text, with no external link, in each product.
