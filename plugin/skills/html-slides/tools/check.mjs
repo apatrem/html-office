@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // html-slides checker: renders the deck and lists the errors to fix.
 //   node check.mjs <deck.html> [--shots folder] [--since before.html] [--allow e3,e7] [--json]
+//   --shots writes one picture per slide and contact sheets of six slides (sheet-01.png, …).
 // Exit code 1 when at least one blocking error remains.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -131,6 +132,54 @@ const report = await page.evaluate(({ LAYOUTS, CLASSES, RUNTIME, SHAPES, THEMES,
       if (!img.getAttribute('alt')) add('error', sid, img.dataset.id || null, 'Image missing alt text');
       if (img.dataset.asset && !img.getAttribute('src')) add('error', sid, img.dataset.id || null, `Asset "${img.dataset.asset}" missing from assets`);
     });
+    // composition of a content slide: notices, never blocking. They name what the eye catches first
+    // (an empty part of the page, a filled frame that is mostly empty, edges that almost align, unequal
+    // gaps along a row), so that the visual review starts from them.
+    if (layout === 'default') {
+      const frames = kids.filter(el => !el.matches('.tracker, .sticker, .source, .cartouche, h1')).map(el => {
+        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        const range = document.createRange(); range.selectNodeContents(el);
+        const ink = range.getBoundingClientRect();
+        const solid = el.matches('figure, img, table, .shape') || !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(cs.backgroundColor) || parseFloat(cs.borderTopWidth) > 0;
+        return { id: el.dataset.id, el, solid, x: r.left - sr.left, y: r.top - sr.top, w: r.width, h: r.height,
+          inkBottom: ink.height ? ink.bottom - sr.top : r.bottom - sr.top };
+      }).filter(f => f.w > 0 && f.h > 0);
+      const px = v => Math.round(v);
+      if (frames.length) {
+        const bottom = Math.max(...frames.map(f => f.solid ? f.y + f.h : Math.min(f.y + f.h, f.inkBottom)));
+        const right = Math.max(...frames.map(f => f.x + f.w));
+        if (bottom < 558) add('notice', sid, null, `The content ends at y ${px(bottom)}: the page is empty below it, down to 668`);
+        if (right < 1066) add('notice', sid, null, `The content ends at x ${px(right)}: the page is empty right of it, up to 1216`);
+        // a filled frame whose lower quarter is empty; for a row of cards, its fullest card
+        const filled = el => { const r = el.getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(el);
+          const ink = range.getBoundingClientRect(), used = ink.height ? ink.bottom - r.top : r.height;
+          return { h: r.height, used, empty: r.height - used }; };
+        for (const f of frames) {
+          const blocks = f.el.matches('.cards') ? [...f.el.children].map(filled)
+            : f.solid && !f.el.matches('figure, img, table, .shape, .steps, .matrix, .stack') ? [filled(f.el)] : [];
+          const full = blocks.sort((a, b) => a.empty / a.h - b.empty / b.h)[0];
+          if (full && full.empty > 64 && full.empty > full.h * .25)
+            add('notice', sid, f.id, `The frame is ${px(full.h)} px high and its text ends after ${px(full.used)}: enlarge the text, add the evidence (a key figure, an example, a short list), or reduce the frame`);
+        }
+      }
+      if (s.hasAttribute('data-detached')) {
+        const near = [];
+        for (const [name, at] of [['left', f => f.x], ['top', f => f.y], ['right', f => f.x + f.w], ['bottom', f => f.y + f.h]])
+          for (let i = 0; i < frames.length; i++) for (let j = i + 1; j < frames.length; j++) {
+            const d = Math.abs(at(frames[i]) - at(frames[j]));
+            if (d > 1.5 && d <= 6) near.push(`${name} ${px(at(frames[i]))} and ${px(at(frames[j]))} (${frames[i].id}, ${frames[j].id})`);
+          }
+        if (near.length) add('notice', sid, null, `Edges almost align: ${near.slice(0, 3).join('; ')}${near.length > 3 ? `; and ${near.length - 3} more` : ''}`);
+        const rows = new Map();
+        for (const f of frames) { const k = `${px(f.y)} ${px(f.h)}`; rows.set(k, [...(rows.get(k) || []), f]); }
+        for (const row of rows.values()) {
+          row.sort((a, b) => a.x - b.x);
+          // neighbours only: frames that overlap (a chevron chain) or stand far apart are not one series
+          const gaps = row.slice(1).map((f, i) => px(f.x - row[i].x - row[i].w)).filter(g => g >= 0 && g <= 96);
+          if (gaps.length > 1 && Math.max(...gaps) - Math.min(...gaps) > 2) add('notice', sid, null, `Unequal gaps along the row at y ${px(row[0].y)}: ${gaps.join(', ')} px`);
+        }
+      }
+    }
   });
   window.deckEngine.validateCharts().forEach(c => c.errors.forEach(m => add('error', c.slide, c.id, `chart ${c.type}: ${m}`)));
   return { out, attributes, n: slides.length };
@@ -171,8 +220,19 @@ if (A.shots) {
   const dir = A.shots === true ? file.replace(/\.html$/, '') + '.shots' : A.shots;
   fs.mkdirSync(dir, { recursive: true });
   const els = await page.$$('main#deck > section.slide');
-  for (let i = 0; i < els.length; i++) await els[i].screenshot({ path: path.join(dir, `slide-${String(i + 1).padStart(2, '0')}.png`) });
-  console.log(`Screenshots: ${dir} (${els.length} slides)`);
+  const two = n => String(n).padStart(2, '0'), shots = [];
+  for (let i = 0; i < els.length; i++) shots.push(await els[i].screenshot({ path: path.join(dir, `slide-${two(i + 1)}.png`) }));
+  // Contact sheets, six slides each: the deck read as a whole, before a single slide is opened.
+  fs.readdirSync(dir).filter(f => /^sheet-\d+\.png$/.test(f)).forEach(f => fs.rmSync(path.join(dir, f)));
+  const sheet = await browser.newPage({ viewport: { width: 1560, height: 900 } });
+  for (let i = 0; i < shots.length; i += 6) {
+    const cells = shots.slice(i, i + 6).map((b, j) => `<figure><img src="data:image/png;base64,${b.toString('base64')}"><figcaption>${i + j + 1}</figcaption></figure>`).join('');
+    await sheet.setContent(`<style>body{margin:0;padding:8px;width:max-content;display:grid;grid-template-columns:repeat(2,768px);gap:8px;background:#777}
+      figure{margin:0;position:relative}img{display:block;width:768px;height:432px}
+      figcaption{position:absolute;left:0;top:0;background:#000;color:#fff;font:700 14px Arial,sans-serif;padding:2px 7px}</style>${cells}`);
+    await sheet.locator('body').screenshot({ path: path.join(dir, `sheet-${two(i / 6 + 1)}.png`) });
+  }
+  console.log(`Screenshots: ${dir} (${els.length} slides; contact sheets sheet-01.png to sheet-${two(Math.ceil(els.length / 6))}.png, six slides each)`);
 }
 await browser.close();
 

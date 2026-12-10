@@ -8,9 +8,11 @@
 //   upgrade  <deck.html> [--theme] [--charte f.css] [--out f.html] → explicit migration with backup
 //   pdf      <deck.html> [f.pdf]
 //   add-image <deck.html> <image> [--id a1] [--width 1600] [--raw] → add an embedded image
+//   icons    → list the icon names; new and inject turn <img data-icon="name [colour]"> into an embedded icon
 import fs from 'node:fs';
 import path from 'node:path';
 import { asset, zone, setZone, upgrade, withOffline, openDeck, args, importAny, VERSION, preflight } from './lib.mjs';
+import { themeTokens } from './format.mjs';
 
 const A = args(process.argv.slice(2));
 const [cmd, file, second] = A._;
@@ -18,7 +20,46 @@ const die = m => { console.error('Error: ' + m); process.exit(1); };
 const read = f => fs.readFileSync(f, 'utf8');
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
+// ---------- icons ----------
+// The content names an icon, <img data-icon="shield-check bg">; the deck stores a picture of it,
+// drawn in one colour of its branding, like any other image. An icon therefore keeps the colour it
+// was embedded with: name it again and inject to redraw it after a change of branding.
+const ICON_COLOURS = ['acc', 'bg', 'ink', 'mid', 'lig', 'alert', 't2'];
+const PLAIN_COLOUR = /^(#[0-9a-f]{3,8}|[a-z]+|(rgb|hsl)a?\([\d\s.,%/]+\))$/i;
+function brandColours(html) {
+  const read = css => Object.fromEntries([...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/--([\w-]+)\s*:\s*([^;}]+)/g)].map(m => [m[1], m[2].trim()]));
+  const theme = ((html.match(/<main\b[^>]*\bid="deck"[^>]*>/) || [''])[0].match(/\bdata-theme="([^"]*)"/) || [])[1];
+  return { ...read(asset('default.css')), ...read(zone(html, 'charte') || ''), ...(themeTokens(theme) || {}) };
+}
+function withIcons(html) {
+  const main = zone(html, 'main');
+  if (main === null || !/\bdata-icon=/.test(main)) return html;
+  const set = JSON.parse(asset('icons.json')), colours = brandColours(html);
+  const assets = JSON.parse(zone(html, 'assets') || '{}');
+  const next = main.replace(/<img\b[^>]*\bdata-icon="([^"]*)"[^>]*>/g, (tag, value) => {
+    const [name, colour = 'acc', ...rest] = value.trim().split(/\s+/);
+    if (!Object.hasOwn(set, name)) {
+      const close = Object.keys(set).filter(k => k.split('-').some(w => name.split('-').includes(w)));
+      die(`Unknown icon "${name}"${close.length ? ' (close names: ' + close.slice(0, 8).join(', ') + ')' : ''}. List: deck.mjs icons`);
+    }
+    if (rest.length || !ICON_COLOURS.includes(colour)) die(`Icon "${value}": the colour is one of ${ICON_COLOURS.join(', ')}`);
+    const stroke = colours[colour];
+    if (!stroke || !PLAIN_COLOUR.test(stroke)) die(`Icon "${value}": the branding gives no plain colour for --${colour}`);
+    const id = `icon-${name}-${colour}`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${set[name]}</svg>`;
+    assets[id] = { type: 'image/svg+xml', data: Buffer.from(svg).toString('base64') };
+    let out = tag.replace(/\s*\bdata-icon="[^"]*"/, '').replace(/\s*\bdata-asset="[^"]*"/, '').replace(/^<img/, `<img data-asset="${id}"`);
+    if (!/\balt="[^"]+"/.test(out)) out = out.replace(/\s*\balt=""/, '').replace(/^<img/, `<img alt="${name.replace(/-/g, ' ')} icon"`);
+    if (!/\bclass="/.test(out)) out = out.replace(/^<img/, '<img class="icon"');
+    else if (!/\bclass="(?:[^"]*\s)?icon(?:\s[^"]*)?"/.test(out)) out = out.replace(/\bclass="/, 'class="icon ');
+    return out;
+  });
+  return setZone(setZone(html, 'main', next), 'assets', JSON.stringify(assets).replace(/</g, '\\u003c'));
+}
+
 const cmds = {
+  icons() { console.log(Object.keys(JSON.parse(asset('icons.json'))).join(' ')); },
+
   new() {
     if (!file) die('Missing deck path');
     if (fs.existsSync(file) && !A.force) die(`${file} already exists (add --force to overwrite)`);
@@ -27,7 +68,7 @@ const cmds = {
     let html = asset('template.html');
     const rep = { TITLE: esc(title), FOOTER: esc(A.footer || ''), CHARTE: A.charte ? read(A.charte) : asset('default.css'),
       THEME: asset('theme.css'), ENGINE: asset('engine.js'), CONTENT: content.trim() };
-    html = html.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in rep ? rep[k] : m));
+    html = withIcons(html.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in rep ? rep[k] : m)));
     preflight(html);
     fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
     fs.writeFileSync(file, html);
@@ -79,7 +120,7 @@ const cmds = {
       if (c && json && json.trim() === c.json && !/<svg\b[^>]*\bclass="render"/.test(inner)) { kept++; return open + inner.replace(/\s*$/, '') + '\n    ' + c.svg + '\n  ' + close; }
       return all;
     });
-    const next=setZone(html, 'main', '\n' + content.trim() + '\n');preflight(next);
+    const next=withIcons(setZone(html, 'main', '\n' + content.trim() + '\n'));preflight(next);
     fs.writeFileSync(file, next);
     console.log(`Content injected into ${file} (${kept} SVG caches preserved). Run pack to recalculate the others.`);
   },
@@ -181,7 +222,7 @@ async function pdf(page, target) {
 }
 
 if (!cmds[cmd]) {
-  console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 10).join('\n').replace(/^\/\/ ?/gm, ''));
+  console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 11).join('\n').replace(/^\/\/ ?/gm, ''));
   process.exit(cmd ? 1 : 0);
 }
 try { await cmds[cmd](); }

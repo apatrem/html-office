@@ -214,11 +214,59 @@ test('cards, callouts, boxes, matrix cells and filled text have rounded corners 
   for (const b of round.filled) assert.ok(b.edges.every(e => e.startsWith('0px')) || b.edges.every(e => e === b.edges[0]), `no rule along one edge: ${b.edges}`);
   for (const b of round.filled.slice(0, 3)) assert.ok(b.edges.every(e => e.startsWith('0px')), `cards and callouts have no border: ${b.edges}`);
   assert.ok(round.outlined[0].edges.every(e => e.startsWith('1px') && !e.endsWith(round.acc)), 'an outlined box keeps its neutral border');
-  assert.deepEqual([round.filled[0].h3, round.filled[3].h3, ...round.large.map(b => b.h3)], ['16px', '16px', '21.5px', '21px'], 'a block heading keeps its size, and stays above the text of a block that takes fs-l');
-  assert.deepEqual(round.end, { rule: 'none', top: 293 }, 'no rule above the closing title, whose text stays where it was');
+  assert.deepEqual([round.filled[0].h3, round.filled[3].h3, ...round.large.map(b => b.h3)], ['17.5px', '17px', '21.5px', '21px'], 'a block heading stays above the text of its block, also when the block takes fs-l');
+  assert.deepEqual(round.end, { rule: 'none', top: 288 }, 'no rule above the closing title, which ends at y 340 whatever its number of lines');
   fs.writeFileSync(file, setZone(current, 'charte', zone(current, 'charte') + '\n:root{--radius:0}\n'));
   const square = await blocks(await open(t, file, { edit: false }));
   for (const b of [...square.filled, ...square.outlined]) assert.deepEqual(b.radii, ['0px', '0px', '0px', '0px']);
+});
+
+// Blocks read at 16 px, a row of cards keeps the page's 24 px gap and fills its frame, and an icon stands alone or on a
+// badge (ADR-018). The deck is built by the tool, so it carries the current theme.
+test('blocks read at 16 px, a row of cards fills its frame with 24 px gaps, and an icon stands alone or on a badge', async t => {
+  const content = path.join(dir, 'defaults-content.html'), file = path.join(dir, 'defaults.html');
+  fs.writeFileSync(content, `<section class="slide" id="s01" data-layout="default" data-detached>
+    <h1 style="--x:64;--y:84;--w:1080;--h:80">Short title</h1>
+    <div class="cards cols-2" style="--x:64;--y:192;--w:1152;--h:300"><div class="card"><img data-icon="target bg" class="bg-acc"><h3>A</h3>Text<p class="kpi sm">4<small>label</small></p></div><div class="card">B</div></div>
+    <div class="box bg-acc" style="--x:64;--y:416;--w:564;--h:120"><p class="kpi sm">7<small>label</small></p><p>After</p></div>
+    <div class="callout" style="--x:652;--y:416;--w:564;--h:120">C</div>
+    <img data-icon="target" style="--x:64;--y:560;--w:72;--h:72">
+    <img data-icon="target bg" class="bg-dark" style="--x:160;--y:560;--w:72;--h:72">
+  </section>
+  <section class="slide dark" id="s02" data-layout="cover"><p class="kicker">Kicker</p><h1>Title</h1><p class="lead">Lead</p><p class="note">Note</p></section>
+  <section class="slide" id="s03" data-layout="default"><h1>Short title</h1><div class="stack w-6"><p class="body">A</p><p class="body">B</p></div><img data-icon="target bg" class="bg-acc w-6"></section>
+  <section class="slide dark" id="s04" data-layout="default"><h1>Short title</h1><div class="cards cols-2"><div class="card">A</div><div class="card bg-acc">B</div></div></section>`);
+  const { spawnSync } = await import('node:child_process');
+  const made = spawnSync(process.execPath, [path.join(root, 'plugin/skills/html-slides/tools/deck.mjs'), 'new', file, '--content', content], { encoding: 'utf8' });
+  assert.equal(made.status, 0, made.stderr);
+  const read = page => page.evaluate(() => {
+    const css = (sel, p) => getComputedStyle(document.querySelector(sel))[p], box = sel => [parseFloat(css(sel, 'width')), parseFloat(css(sel, 'height'))];
+    const token = name => { const d = document.createElement('i'); d.style.color = `var(--${name})`; document.querySelector('#s02').append(d); const v = getComputedStyle(d).color; d.remove(); return v; };
+        return { text: ['.card', '.box', '.callout'].map(s => css('#s01 ' + s, 'fontSize')), gap: css('#s01 .cards', 'columnGap'), cardHeights: [...document.querySelectorAll('#s01 .card')].map(c => parseFloat(getComputedStyle(c).height)),
+      stackGap: css('#s03 .stack', 'rowGap'), inCard: [box('#s01 .card img'), css('#s01 .card img', 'paddingTop'), css('#s01 .card img', 'borderTopLeftRadius'), css('#s01 .card img', 'objectFit')],
+      alone: [box('#s01 > img:not([class*=bg-])'), css('#s01 > img:not([class*=bg-])', 'paddingTop')], badge: [box('#s01 > img.bg-dark'), css('#s01 > img.bg-dark', 'paddingTop'), css('#s01 > img.bg-dark', 'borderTopLeftRadius')],
+      flow: [box('#s03 > img'), css('#s03 > img', 'paddingTop')], loaded: [...document.querySelectorAll('img.icon')].every(i => i.complete && i.naturalWidth > 0),
+      kpiMargins: [css('#s01 .card .kpi', 'marginTop'), css('#s01 .box .kpi', 'marginTop'), css('#s01 .box .kpi + p', 'marginTop')],
+      onFill: css('#s01 .box .kpi small', 'color') === css('#s01 .box', 'color'), lead: ['.lead', '.kicker', '.note'].every(s => css('#s02 ' + s, 'color') === token('lig')),
+      darkCard: [css('#s04 .card', 'backgroundColor') !== token('tint'), css('#s04 .card', 'color') === css('#s04', 'color'), css('#s04 .card.bg-acc', 'backgroundColor') === token('acc')] };
+  });
+  const now = await read(await open(t, file, { edit: false }));
+  assert.deepEqual(now.text, ['16px', '16px', '16px']);
+  assert.equal(now.gap, '24px'); assert.equal(now.stackGap, '24px');
+  assert.deepEqual(now.cardHeights, [300, 300], 'the cards fill the frame of their row');
+  assert.deepEqual(now.inCard, [[48, 48], '11px', '50%', 'contain']);
+  assert.deepEqual(now.alone, [[72, 72], '0px']);
+  assert.deepEqual(now.badge, [[72, 72], '15.84px', '50%'], 'a badge on a detached slide pads the icon by its size');
+  assert.deepEqual(now.flow, [[48, 48], '11px'], 'outside a detached slide an icon is 48 px');
+  assert.ok(now.loaded, 'every icon is drawn');
+  assert.deepEqual(now.kpiMargins, ['14px', '0px', '14px'], 'a key figure keeps its distance from the text around it');
+  assert.ok(now.onFill, 'the label of a key figure takes the text colour of an accent fill');
+  assert.ok(now.lead, 'the lead, the kicker and the note of a dark slide are legible');
+  assert.deepEqual(now.darkCard, [true, true, true], 'on a dark slide a card is a panel of the dark ground under the light text, and a filled card keeps its fill');
+  const html = fs.readFileSync(file, 'utf8');
+  fs.writeFileSync(file, setZone(html, 'charte', zone(html, 'charte') + '\n:root{--radius:0}\n'));
+  const square = await read(await open(t, file, { edit: false }));
+  assert.deepEqual([square.inCard[2], square.badge[2]], ['0px', '0px'], 'a square branding squares the badges');
 });
 
 test('focus returns to the settings-bar button, also from the File menu and when leaving edit mode', async t => {

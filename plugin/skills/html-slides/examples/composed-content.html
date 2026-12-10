@@ -1,0 +1,86 @@
+<!-- Six slides composed with the rules of SKILL.md › Compose each slide; fictional data.
+     Their picture is references/composed.jpg. Build them with:
+     node tools/deck.mjs new composed.html --title "Composed example" --footer "html-slides example · Fictional data" --content examples/composed-content.html -->
+<section class="slide dark" id="s01" data-layout="cover" data-detached>
+  <p class="kicker" style="--x:72;--y:150;--w:600;--h:16">Community garden · Fictional example</p>
+  <h1 style="--x:72;--y:186;--w:640;--h:160">Three habits and one rota keep the shared garden growing</h1>
+  <p class="lead" style="--x:72;--y:376;--w:640;--h:32">Season plan for the volunteers' meeting</p>
+  <img data-icon="droplets bg" class="bg-acc" style="--x:808;--y:186;--w:64;--h:64">
+  <div class="body fs-l" style="--x:896;--y:186;--w:312;--h:64"><b>Water early</b><br>before nine, at the foot</div>
+  <img data-icon="wrench bg" class="bg-acc" style="--x:808;--y:274;--w:64;--h:64">
+  <div class="body fs-l" style="--x:896;--y:274;--w:312;--h:64"><b>Return the tools</b><br>cleaned, on the rack</div>
+  <img data-icon="recycle bg" class="bg-acc" style="--x:808;--y:362;--w:64;--h:64">
+  <div class="body fs-l" style="--x:896;--y:362;--w:312;--h:64"><b>Turn the compost</b><br>every Saturday</div>
+  <p class="tracker" style="--x:72;--y:660;--w:600;--h:16">Discussion draft · March to October</p>
+</section>
+
+<section class="slide" id="s02" data-layout="default" data-detached>
+  <p class="tracker" style="--x:64;--y:44;--w:600;--h:16">Summary</p>
+  <h1 style="--x:64;--y:84;--w:1080;--h:80">Watering takes half of the volunteers' time, and a rota halves the missed days</h1>
+  <img data-icon="droplets bg" class="bg-acc" style="--x:64;--y:216;--w:72;--h:72">
+  <div class="box bg-tint fs-l" style="--x:160;--y:192;--w:664;--h:120"><h3>Watering comes first</h3>12 of the 24 weekly hours go to watering, mostly before nine.</div>
+  <img data-icon="wrench bg" class="bg-acc" style="--x:64;--y:360;--w:72;--h:72">
+  <div class="box bg-tint fs-l" style="--x:160;--y:336;--w:664;--h:120"><h3>Tools go missing</h3>One tool in five is not back on the shed rack by Sunday evening.</div>
+  <img data-icon="calendar-check bg" class="bg-acc" style="--x:64;--y:504;--w:72;--h:72">
+  <div class="box bg-tint fs-l" style="--x:160;--y:480;--w:664;--h:120"><h3>A rota fixes both</h3>Named pairs for each day cut the missed watering days from 9 to 4.</div>
+  <div class="box bg-acc fs-l" style="--x:848;--y:192;--w:368;--h:264"><p class="kpi">24 h<small>of volunteer time each week, shared by 18 people</small></p><p>Half of it goes to watering; four other activities share the rest.</p></div>
+  <div class="callout fs-l" style="--x:848;--y:480;--w:368;--h:120"><b>Decision:</b> adopt the rota at the March meeting and review it after a month.</div>
+  <p class="sticker" style="--x:916;--y:44;--w:300;--h:16">Illustrative</p>
+  <p class="source" style="--x:64;--y:644;--w:1152;--h:16">Source: fictional example</p>
+</section>
+
+<section class="slide" id="s03" data-layout="default" data-detached>
+  <p class="tracker" style="--x:64;--y:44;--w:600;--h:16">01 · Time</p>
+  <h1 style="--x:64;--y:84;--w:1080;--h:80">Watering and weeding take three quarters of the weekly hours</h1>
+  <figure class="chart" data-type="hbar" style="--x:64;--y:192;--w:760;--h:428">
+    <script type="application/json">{"title":"Weekly volunteer time by activity","unit":"hours","categories":["Watering","Weeding","Planting","Compost","Tool care"],"series":[{"name":"Hours","values":[12,6,3,2,1]}],"highlight":0}</script>
+  </figure>
+  <div class="box bg-tint" style="--x:848;--y:192;--w:368;--h:160"><p class="kpi">75%<small>of the hours go to two activities out of five</small></p></div>
+  <img data-icon="lightbulb bg" class="bg-acc" style="--x:848;--y:376;--w:48;--h:48">
+  <div class="body fs-l" style="--x:920;--y:376;--w:296;--h:244"><b>Reading.</b> Mulching the beds in April would save about three watering hours a week, and weeding less often would free two more.</div>
+  <p class="sticker" style="--x:916;--y:44;--w:300;--h:16">Illustrative</p>
+  <p class="source" style="--x:64;--y:644;--w:1152;--h:16">Source: fictional example</p>
+</section>
+
+<section class="slide" id="s04" data-layout="default" data-detached>
+  <p class="tracker" style="--x:64;--y:44;--w:600;--h:16">02 · Rota</p>
+  <h1 style="--x:64;--y:84;--w:1080;--h:80">The rota runs in four steps, and each one has a named owner</h1>
+  <div class="steps cols-4" style="--x:64;--y:192;--w:1152;--h:76">
+    <div><b>1 · Sign up</b>First week of March</div><div><b>2 · Pair up</b>Two people a day</div><div><b>3 · Swap</b>By message, a day ahead</div><div><b>4 · Review</b>After one month</div>
+  </div>
+  <table class="t fs-m" style="--x:64;--y:292;--w:760;--h:328">
+    <colgroup><col data-width="26"><col data-width="46"><col data-width="28"></colgroup>
+    <tr><th>Step</th><th>What happens</th><th>Owner</th></tr>
+    <tr><td><b>Sign up</b></td><td>Each volunteer picks two mornings on the gate calendar</td><td>Garden secretary</td></tr>
+    <tr><td><b>Pair up</b></td><td>New volunteers water with an experienced one</td><td>Bed leaders</td></tr>
+    <tr><td><b>Swap</b></td><td>A swap is agreed in the group chat and written on the calendar</td><td>The two volunteers</td></tr>
+    <tr><td><b>Review</b></td><td>Missed days are counted and the pairs adjusted</td><td>Committee</td></tr>
+  </table>
+  <div class="box bg-acc fs-l" style="--x:848;--y:292;--w:368;--h:328"><img data-icon="users acc" class="bg-tint" alt=""><h3>Pairs, not lists</h3>A named pair turns up; a list of volunteers waits for someone else to go.<p class="kpi sm">9 → 4<small>missed watering days a month in the trial</small></p></div>
+  <p class="sticker" style="--x:916;--y:44;--w:300;--h:16">Illustrative</p>
+  <p class="source" style="--x:64;--y:644;--w:1152;--h:16">Source: fictional example</p>
+</section>
+
+<section class="slide" id="s05" data-layout="default" data-detached>
+  <p class="tracker" style="--x:64;--y:44;--w:600;--h:16">03 · Habits</p>
+  <h1 style="--x:64;--y:84;--w:1080;--h:80">Three habits make the rota work, and each costs under ten minutes a visit</h1>
+  <div class="cards cols-3" style="--x:64;--y:192;--w:1152;--h:316">
+    <div class="card fs-l"><img data-icon="droplets bg" class="bg-acc" alt=""><h3>Water early</h3>Before nine, at the foot of the plants, never on the leaves.<p class="kpi sm">2×<small>less water lost than at noon</small></p></div>
+    <div class="card fs-l"><img data-icon="wrench bg" class="bg-acc" alt=""><h3>Return the tools</h3>Cleaned and back on the rack, each on its painted outline.<p class="kpi sm">5 min<small>to check the rack on leaving</small></p></div>
+    <div class="card fs-l"><img data-icon="recycle bg" class="bg-acc" alt=""><h3>Turn the compost</h3>Every Saturday, green and brown layers in equal parts.<p class="kpi sm">8 weeks<small>from peelings to usable compost</small></p></div>
+  </div>
+  <div class="box bg-dark fs-l" style="--x:64;--y:532;--w:1152;--h:88"><b>One sign by the gate lists the three habits.</b> New volunteers read it on their first visit with their pair.</div>
+  <p class="sticker" style="--x:916;--y:44;--w:300;--h:16">Illustrative</p>
+  <p class="source" style="--x:64;--y:644;--w:1152;--h:16">Source: fictional example</p>
+</section>
+
+<section class="slide dark" id="s06" data-layout="end" data-detached>
+  <h1 style="--x:72;--y:120;--w:1000;--h:112">Adopt the rota in March, review it in April</h1>
+  <p class="lead" style="--x:72;--y:248;--w:1000;--h:32">Three steps before the first meeting, each with its owner.</p>
+  <div class="cards cols-3" style="--x:72;--y:328;--w:1136;--h:232">
+    <div class="card fs-l"><img data-icon="calendar-check bg" class="bg-acc" alt=""><h3>By 1 March</h3>The secretary puts the calendar on the gate.</div>
+    <div class="card fs-l"><img data-icon="users bg" class="bg-acc" alt=""><h3>At the meeting</h3>Each volunteer signs up for two mornings.</div>
+    <div class="card fs-l"><img data-icon="list-checks bg" class="bg-acc" alt=""><h3>In April</h3>The committee counts the missed days.</div>
+  </div>
+  <p class="tracker" style="--x:72;--y:660;--w:600;--h:16">Fictional example</p>
+</section>

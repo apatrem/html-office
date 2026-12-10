@@ -36,8 +36,10 @@ const res = await build({
 // ECharts is not in the engine, but `deck.mjs pack --offline` embeds it next to the engine, unchanged.
 const notices = formatNotices(groupNotices([
   { label: `html-slides@${version}/LICENSE`, text: fs.readFileSync(P('LICENSE'), 'utf8') },
-  ...packageEntries([...bundledPackages([res.metafile]), packageAt(P('node_modules/echarts'), [P('node_modules/echarts/dist/echarts.min.js')])])
-]), { title: 'Licence notices for the engine, the libraries bundled in it, and ECharts, which offline decks embed beside it.' });
+  ...packageEntries([...bundledPackages([res.metafile]), packageAt(P('node_modules/echarts'), [P('node_modules/echarts/dist/echarts.min.js')])]),
+  // The icons are not in the engine either: `deck.mjs` embeds the ones a deck names, as pictures (assets/icons.json).
+  { label: 'lucide (icons)/LICENSE', text: fs.readFileSync(path.join(assets, 'LUCIDE-LICENSE.txt'), 'utf8') }
+]), { title: 'Licence notices for the engine, the libraries bundled in it, ECharts, which offline decks embed beside it, and the Lucide icons, which a deck embeds as pictures.' });
 // A "*/" would close the comment; a CR would be changed by HTML parsing and break the engine digest.
 if (/\*\/|\r/.test(notices)) throw new Error('Notices cannot contain "*/" or a carriage return');
 const engine = inlineScript(`/*! html-slides ${version} — MIT — Copyright (c) 2026 Pierre Supau.\n${notices}*/\n${res.outputFiles[0].text}`, 'engine');

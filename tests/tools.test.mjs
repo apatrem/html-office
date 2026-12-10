@@ -58,7 +58,7 @@ test('checker accepts merged table cells and rejects spans that leave or overlap
  const table=rows=>base.replace('<div class="body" data-id="e2">Text.</div>',`<table class="t" data-id="e3">${rows}</table>`);
  const check=(name,rows)=>{const f=path.join(dir,`table-${name}.html`);fs.writeFileSync(f,table(rows));const r=run('check',f,'--json');return {status:r.status,out:JSON.parse(r.stdout).out};};
  const good=check('merged','<tr><th rowspan="2">Plot</th><th class="ta-c" colspan="2">Hours</th></tr><tr><th class="n">Spring</th><th class="n">Summer</th></tr><tr><td>Beds</td><td class="n">1</td><td class="n">2</td></tr>');
- assert.equal(good.status,0,JSON.stringify(good.out));assert.deepEqual(good.out,[]);
+ assert.equal(good.status,0,JSON.stringify(good.out));assert.deepEqual(good.out.filter(x=>x.level!=='notice'),[]);
  for(const [name,rows,msg] of [
   ['past','<tr><td rowspan="3">a</td><td>b</td></tr><tr><td>c</td></tr>',/extends past the last row/],
   ['section','<thead><tr><th rowspan="2">a</th><th>b</th></tr></thead><tbody><tr><td>c</td><td>d</td></tr></tbody>',/past the last row of its table section/],
@@ -287,4 +287,117 @@ test('deck.mjs pdf closes the browser when the PDF cannot be written',()=>{
  const r=spawnSync(process.execPath,[tool('deck'),'pdf',f,target],{encoding:'utf8',timeout:20000});
  assert.equal(r.error?.code,undefined,'deck.mjs pdf did not exit: the browser was left open');
  assert.equal(r.status,1,r.stdout+r.stderr);
+});
+
+// ---------- icons (ADR-018): the content names an icon, the deck stores its picture ----------
+const iconSet=()=>JSON.parse(asset('icons.json'));
+const iconOf=(html,id)=>Buffer.from(JSON.parse(zone(html,'assets'))[id].data,'base64').toString();
+test('new and inject embed the icons the content names, in a colour of the branding',async()=>{
+ const {themeTokens}=await import('../plugin/skills/html-slides/tools/format.mjs');
+ const content=path.join(dir,'icons-content.html'),file=path.join(dir,'icons.html');
+ const slide=inner=>`<section class="slide" id="s01" data-layout="default"><h1>Short title</h1>${inner}</section>`;
+ fs.writeFileSync(content,slide('<div class="cards cols-2"><div class="card"><img data-icon="shield-check bg" class="bg-acc" alt=""><h3>A</h3>B</div>'+
+  '<div class="card"><img data-icon="users" alt="The team"><h3>A</h3>B</div></div><img class="w-2 icon" data-icon="target ink">'));
+ let r=run('deck','new',file,'--content',content);assert.equal(r.status,0,r.stderr);
+ let html=fs.readFileSync(file,'utf8'),main=zone(html,'main');
+ assert.ok(!/data-icon/.test(main),'the deck keeps no data-icon');
+ assert.ok(main.includes('<img alt="shield check icon" data-asset="icon-shield-check-bg" class="icon bg-acc">'),main);
+ assert.ok(main.includes('<img class="icon" data-asset="icon-users-acc" alt="The team">'),'a given alt text is kept: '+main);
+ assert.ok(main.includes('<img alt="target icon" data-asset="icon-target-ink" class="w-2 icon">'),'the icon class is not added twice: '+main);
+ const svg=iconOf(html,'icon-shield-check-bg');
+ assert.equal(svg,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconSet()['shield-check']}</svg>`);
+ assert.match(iconOf(html,'icon-users-acc'),/stroke="#14517A"/,'the accent of the default branding');
+ assert.match(iconOf(html,'icon-target-ink'),/stroke="#0B1C2C"/);
+ r=run('check',file,'--json');assert.equal(r.status,0,r.stdout+r.stderr);
+ // a branding file, then a built-in theme on the deck, give their own colours
+ const charte=path.join(dir,'icons-charte.css');fs.writeFileSync(charte,asset('default.css').replace('--acc:#14517A','--acc: #AA0000'));
+ r=run('deck','new',file,'--content',content,'--charte',charte,'--force');assert.equal(r.status,0,r.stderr);
+ html=fs.readFileSync(file,'utf8');
+ assert.match(iconOf(html,'icon-users-acc'),/stroke="#AA0000"/);
+ fs.writeFileSync(file,html.replace('<main id="deck"','<main id="deck" data-theme="green"'));
+ fs.writeFileSync(content,slide('<img data-icon="leaf mid">'));
+ r=run('deck','inject',file,content);assert.equal(r.status,0,r.stderr);
+ html=fs.readFileSync(file,'utf8');
+ assert.ok(iconOf(html,'icon-leaf-mid').includes(`stroke="${themeTokens('green').mid}"`),'a built-in theme overlays the branding');
+ assert.ok(zone(html,'main').includes('data-asset="icon-leaf-mid"'));
+});
+test('an unknown icon, an unknown colour and a branding without a plain colour stop the tool',()=>{
+ const content=path.join(dir,'icons-bad.html'),file=path.join(dir,'icons-bad-deck.html');
+ const attempt=(img,...more)=>{fs.writeFileSync(content,`<section class="slide" id="s01"><h1>T</h1>${img}</section>`);
+  const r=run('deck','new',file,'--content',content,'--force',...more);fs.rmSync(file,{force:true});return r;};
+ let r=attempt('<img data-icon="shield-tick">');
+ assert.equal(r.status,1);assert.match(r.stderr,/Unknown icon "shield-tick" \(close names: [^)]*shield-check/);
+ r=attempt('<img data-icon="shield purple">');assert.equal(r.status,1);assert.match(r.stderr,/the colour is one of acc, bg, ink/);
+ r=attempt('<img data-icon="shield bg extra">');assert.equal(r.status,1);
+ const charte=path.join(dir,'icons-var.css');fs.writeFileSync(charte,asset('default.css').replace('--acc:#14517A','--acc:var(--mid)'));
+ r=attempt('<img data-icon="shield">','--charte',charte);assert.equal(r.status,1);assert.match(r.stderr,/no plain colour for --acc/);
+ for(const bad of ['#14517A" onload="x','url(#a)','rgb(1,2,3) url(x)','red<']){
+  fs.writeFileSync(charte,asset('default.css').replace('--acc:#14517A','--acc:'+bad));
+  r=attempt('<img data-icon="shield">','--charte',charte);assert.equal(r.status,1,bad+r.stdout+r.stderr);
+ }
+});
+test('the icon set holds drawing elements only, and the catalogue, the name list and the set agree',()=>{
+ const set=iconSet(),names=Object.keys(set);
+ assert.ok(names.length>=150&&names.length<=200,'a small set: '+names.length);
+ for(const [name,body] of Object.entries(set)){
+  assert.match(name,/^[a-z][a-z0-9-]*$/);
+  assert.match(body,/^(<(path|circle|rect|line|polyline|polygon|ellipse)( [a-z0-9-]+="[^"<>&]*")+\/>)+$/,name);
+  assert.ok(!/href|style|on[a-z]+=|url\(/i.test(body),name);
+ }
+ const catalogue=fs.readFileSync(path.join(root,'plugin/skills/html-slides/references/CATALOGUE.md'),'utf8');
+ const section=catalogue.slice(catalogue.indexOf('## Icons'),catalogue.indexOf('## Sizes'));
+ const listed=section.split('\n').filter(l=>/^- [A-Z][a-z, ]+: (`[a-z0-9-]+`(, )?)+$/.test(l)).flatMap(l=>[...l.slice(l.indexOf(':')).matchAll(/`([a-z0-9-]+)`/g)].map(m=>m[1]));
+ assert.deepEqual([...listed].sort(),[...names].sort(),'CATALOGUE › Icons lists the set');
+ const wanted=fs.readFileSync(path.join(root,'tools/icons.txt'),'utf8').split('\n').map(l=>l.replace(/#.*/,'').trim()).filter(Boolean).map(l=>l.split('=')[0].trim());
+ assert.deepEqual([...wanted].sort(),[...names].sort(),'tools/icons.txt lists the set');
+ assert.deepEqual(run('deck','icons').stdout.trim().split(' '),names);
+ assert.match(asset('engine.js').slice(0,60000),/Lucide Icons and Contributors/,'a deck carries the icons\' licence notice with its engine');
+});
+// ---------- composition notices and contact sheets ----------
+const detached=inner=>`<section class="slide" id="s01" data-layout="default" data-detached><h1 style="--x:64;--y:84;--w:1080;--h:80">Short title</h1>${inner}</section>`;
+const notices=inner=>{
+ const content=path.join(dir,'compose-content.html'),file=path.join(dir,'compose.html');
+ fs.writeFileSync(content,detached(inner));
+ let r=run('deck','new',file,'--content',content,'--force');assert.equal(r.status,0,r.stderr);
+ r=run('check',file,'--json');
+ const out=JSON.parse(r.stdout).out;
+ assert.equal(r.status,0,'notices never block: '+r.stdout);
+ assert.ok(out.every(x=>x.level==='notice'),r.stdout);
+ return out.map(x=>x.msg);
+};
+const box=(x,y,w,h,text='Text')=>`<div class="box bg-tint" style="--x:${x};--y:${y};--w:${w};--h:${h}">${text}</div>`;
+const ev=n=>'Evidence. '.repeat(n);
+test('the checker names an empty part of the page, a mostly empty frame, edges that almost align and unequal gaps',()=>{
+ const full=box(64,192,564,476,ev(115))+box(652,192,564,476,ev(115));
+ assert.deepEqual(notices(full),[],'a full page gets no notice');
+ let m=notices(box(64,192,1152,200,ev(115)));
+ assert.deepEqual(m,['The content ends at y 392: the page is empty below it, down to 668']);
+ m=notices(box(64,192,700,476,ev(130)));
+ assert.deepEqual(m,['The content ends at x 764: the page is empty right of it, up to 1216']);
+ m=notices(box(64,192,564,476,'One line')+box(652,192,564,476,ev(115)));
+ assert.equal(m.length,1);assert.match(m[0],/^The frame is 476 px high and its text ends after \d+: enlarge the text/);
+ m=notices(box(64,192,564,476,ev(115))+box(652,196,564,472,ev(115)));
+ assert.equal(m.length,1);assert.match(m[0],/^Edges almost align: top 192 and 196 \(e\d+, e\d+\)$/);
+ m=notices(box(64,192,360,476,ev(66))+box(448,192,360,476,ev(66))+box(856,192,360,476,ev(66)));
+ assert.deepEqual(m,['Unequal gaps along the row at y 192: 24, 48 px']);
+ // a row of cards is judged by its fullest card, and fills the frame it is given
+ const cards=text=>`<div class="cards cols-2" style="--x:64;--y:192;--w:1152;--h:476"><div class="card">${text}</div><div class="card">Short</div></div>`;
+ assert.deepEqual(notices(cards(ev(120))),[]);
+ m=notices(cards('Short'));assert.equal(m.length,1);assert.match(m[0],/^The frame is 476 px high/);
+ // an unfilled text counts down to its last line, not to its frame
+ m=notices(`<div class="body" style="--x:64;--y:192;--w:1152;--h:476">One line</div>`);
+ assert.equal(m.length,1);assert.match(m[0],/^The content ends at y 2\d\d:/);
+});
+test('the composed example of the skill builds without error or notice, and --shots writes its contact sheet',()=>{
+ const file=path.join(dir,'composed.html'),shots=path.join(dir,'composed-shots');
+ let r=run('deck','new',file,'--content',path.join(root,'plugin/skills/html-slides/examples/composed-content.html'));assert.equal(r.status,0,r.stderr);
+ r=run('deck','pack',file);assert.equal(r.status,0,r.stderr);
+ fs.mkdirSync(shots);fs.writeFileSync(path.join(shots,'sheet-07.png'),'stale');
+ r=run('check',file,'--shots',shots);
+ assert.equal(r.status,0,r.stdout+r.stderr);
+ assert.match(r.stdout,/6 slides · 0 error\(s\) · 0 other notice\(s\)/);
+ assert.match(r.stdout,/contact sheets sheet-01\.png to sheet-01\.png/);
+ assert.deepEqual(fs.readdirSync(shots).sort(),['sheet-01.png',...[1,2,3,4,5,6].map(n=>`slide-0${n}.png`)],'one sheet for six slides, and no stale sheet');
+ const png=fs.readFileSync(path.join(shots,'sheet-01.png'));
+ assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1560,1328],'two columns and three rows of slides at 768 × 432');
 });

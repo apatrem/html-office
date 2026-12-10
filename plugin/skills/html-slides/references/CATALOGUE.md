@@ -1,6 +1,6 @@
 # html-slides catalogue
 
-**Layouts** structure a slide; **archetypes** organise its content. Both are examples to draw on, not moulds: compose slides freely with the free-composition primitives below, and reuse a layout or an archetype as it is only where it fits the content and fills the page. See `<skill>/examples/catalogue.html`; use `check.mjs --shots` for screenshots.
+**Layouts** structure a slide; **archetypes** organise its content. Both are examples to draw on, not moulds: compose slides freely with the free-composition primitives below, and reuse a layout or an archetype as it is only where it fits the content and fills the page. `references/composed.png` shows six composed slides; `<skill>/examples/catalogue.html` holds one slide of each layout and archetype.
 
 ## Layouts
 
@@ -104,7 +104,8 @@ Compose a slide freely by making it detached. Charts (`figure.chart`), tables (`
 | `.lead`, `.body`, `.t2` | Introduction, body, secondary text |
 | `.hl`, `.neg` | Inline accent emphasis, negative/alert emphasis |
 | `img[data-asset]` | Image with alt text |
-| `.cards.cols-N`, `.steps.cols-N`, `.matrix`, `.stack` | The archetypes' containers in one frame: equal blocks and gaps from the theme; give the frame the height of its content |
+| `img[data-icon]` | Icon, alone or on a badge (see Icons) |
+| `.cards.cols-N`, `.steps.cols-N`, `.matrix`, `.stack` | The archetypes' containers in one frame: equal blocks and gaps from the theme. A row of cards or steps fills its frame; give a matrix or a stack the height of its content |
 
 ```html
 <section class="slide" id="s07" data-layout="default" data-detached>
@@ -118,6 +119,44 @@ Compose a slide freely by making it detached. Charts (`figure.chart`), tables (`
   </div>
 </section>
 ```
+
+## Icons
+
+```html
+<img data-icon="shield-check" style="--x:64;--y:200;--w:48;--h:48">
+<img data-icon="shield-check bg" class="bg-acc" style="--x:64;--y:200;--w:56;--h:56">
+<div class="card"><img data-icon="droplets bg" class="bg-acc"><h3>Water early</h3>Before nine.</div>
+```
+
+- `data-icon` holds a name from the list below and, optionally, a colour of the branding: `acc` (default), `bg` (the page colour: for a badge or a dark slide), `ink`, `mid`, `lig`, `alert`, `t2`. `deck.mjs new` and `inject` replace it with an embedded picture and add the `alt` text and the `icon` class; `deck.mjs icons` prints the names.
+- A fill class makes a badge: `class="bg-acc"` with the `bg` colour is a white icon on an accent disc (a square when the branding sets `--radius:0`). The badge follows a later change of theme; the icon keeps the colour it was embedded with.
+- On a detached slide an icon takes coordinates, square: 40–72 px. Inside a card, a box, or a callout it comes first, 48 px, above the heading.
+
+- People and organisations: `user`, `users`, `user-check`, `contact`, `handshake`, `briefcase`, `building`, `building-2`, `factory`, `landmark`, `school`, `hospital`, `store`, `house`, `graduation-cap`, `hard-hat`
+- Strategy and method: `target`, `flag`, `compass`, `map`, `map-pin`, `milestone`, `route`, `signpost`, `rocket`, `lightbulb`, `puzzle`, `layers`, `network`, `workflow`, `git-branch`, `split`, `merge`, `link`, `key`, `search`, `filter`, `list-checks`
+- Figures and money: `chart-column`, `chart-line`, `chart-pie`, `chart-no-axes-combined`, `trending-up`, `trending-down`, `activity`, `gauge`, `calculator`, `coins`, `banknote`, `wallet`, `piggy-bank`, `percent`, `euro`, `dollar-sign`, `receipt`, `scale`
+- Time: `calendar`, `calendar-check`, `clock`, `timer`, `hourglass`, `history`
+- Status: `check`, `circle-check`, `circle-x`, `triangle-alert`, `info`, `circle-help`, `ban`, `thumbs-up`, `thumbs-down`, `star`, `award`, `trophy`
+- Risk and security: `shield`, `shield-check`, `shield-alert`, `lock`, `lock-open`, `eye`, `fingerprint`, `siren`, `flame`, `bug`, `radiation`, `biohazard`, `life-buoy`
+- Documents and communication: `file-text`, `files`, `folder`, `clipboard-list`, `clipboard-check`, `book-open`, `scroll-text`, `stamp`, `gavel`, `mail`, `message-square`, `megaphone`, `phone`, `presentation`, `newspaper`, `pen-line`, `languages`
+- Technology: `cpu`, `server`, `database`, `cloud`, `wifi`, `smartphone`, `monitor`, `laptop`, `code`, `bot`, `brain`, `settings`, `wrench`, `hammer`, `plug`, `zap`, `battery-charging`, `radio-tower`, `satellite`, `cable`, `qr-code`
+- Industry, energy, transport: `truck`, `ship`, `plane`, `train-front`, `car`, `anchor`, `package`, `boxes`, `warehouse`, `container`, `fuel`, `atom`, `wind`, `sun`, `droplets`, `waves`, `thermometer`, `snowflake`, `leaf`, `sprout`, `recycle`, `tree-pine`, `mountain`, `globe`, `construction`, `pickaxe`, `flask-conical`, `microscope`
+- Health and daily life: `heart`, `heart-pulse`, `stethoscope`, `pill`, `accessibility`, `utensils`, `shopping-cart`, `tag`, `gift`, `camera`, `image`
+- Arrows and signs: `arrow-right`, `arrow-up-right`, `arrow-down-right`, `refresh-cw`, `repeat`, `shuffle`, `maximize-2`, `minimize-2`, `plus`, `minus`, `equal`
+
+## Sizes
+
+To size frames before rendering (detached slide, default layout):
+
+| Element | Size |
+| --- | --- |
+| Cover and closing slide | `h1` 46 px on 52 px lines; `.kicker` and `.tracker` 11 px; `.lead` 19 px; a thin frame 28 px inside the slide; elements down to y 692 |
+| Bands | `.tracker` y 44 (h 16); `h1` y 84 (h 80: two lines of 34 px); content from y 192; `.source` y 644 (h 16), the content then ends at y 620; `.sticker` x 916, y 44, w 300 |
+| `.body`, `.box`, `.card`, `.callout` | Text 16 px on 23 px lines; padding 14–20 px; `h3` 17 px plus 8 px; with `fs-l`, 20 px on 29 px lines |
+| `.kpi`, `.kpi.sm` | 88 px and 56 px high, plus 30 px for its `<small>` label (15 px text) |
+| `table.t` | Text 14.5 px; header 30 px; a row 42 px for one line of text (44 px with `fs-m`), 21–23 px more per extra line; the rows share out a taller frame |
+| `.steps` | 14 px text; 70 px high with a bold label and one line |
+| `figure.chart` | At least 240 px high; about 40 px per bar of an `hbar` plus 80 px for the title and axis |
 
 ## Density limits
 
