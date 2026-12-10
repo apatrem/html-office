@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { documentation } from './guide.mjs';
 import { verifyECharts } from './echarts-integrity.mjs';
 import { bundledPackages, packageAt, packageEntries, groupNotices, formatNotices } from '../packages/shared/notices.mjs';
+import { CHARTES } from '../packages/shared/themes/chartes.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = (...a) => path.join(root, ...a);
@@ -36,8 +37,10 @@ const res = await build({
 // ECharts is not in the engine, but `deck.mjs pack --offline` embeds it next to the engine, unchanged.
 const notices = formatNotices(groupNotices([
   { label: `html-slides@${version}/LICENSE`, text: fs.readFileSync(P('LICENSE'), 'utf8') },
-  ...packageEntries([...bundledPackages([res.metafile]), packageAt(P('node_modules/echarts'), [P('node_modules/echarts/dist/echarts.min.js')])])
-]), { title: 'Licence notices for the engine, the libraries bundled in it, and ECharts, which offline decks embed beside it.' });
+  ...packageEntries([...bundledPackages([res.metafile]), packageAt(P('node_modules/echarts'), [P('node_modules/echarts/dist/echarts.min.js')])]),
+  // The icons are not in the engine either: `deck.mjs` embeds the ones a deck names, as pictures (assets/icons.json).
+  { label: 'lucide (icons)/LICENSE', text: fs.readFileSync(path.join(assets, 'LUCIDE-LICENSE.txt'), 'utf8') }
+]), { title: 'Licence notices for the engine, the libraries bundled in it, ECharts, which offline decks embed beside it, and the Lucide icons, which a deck embeds as pictures.' });
 // A "*/" would close the comment; a CR would be changed by HTML parsing and break the engine digest.
 if (/\*\/|\r/.test(notices)) throw new Error('Notices cannot contain "*/" or a carriage return');
 const engine = inlineScript(`/*! html-slides ${version} — MIT — Copyright (c) 2026 Pierre Supau.\n${notices}*/\n${res.outputFiles[0].text}`, 'engine');
@@ -53,6 +56,8 @@ await build({ entryPoints: [P('tools/validation.mjs')], bundle: true, platform: 
   outfile: P('plugin/skills/html-slides/tools/validation.mjs'), minify: true, legalComments: 'eof' });
 await build({ entryPoints: [P('src/format.js')], bundle: true, platform: 'node', format: 'esm', target: 'node18',
   outfile: P('plugin/skills/html-slides/tools/format.mjs'), minify: true });
+// The colours of the built-in themes, for the tool that draws icons in a deck's branding (deck.mjs).
+fs.writeFileSync(P('plugin/skills/html-slides/assets/themes.json'), JSON.stringify(CHARTES, null, 1) + '\n');
 await build({ entryPoints: [P('packages/shared/charts/echarts.mjs')], bundle: true, platform: 'node', format: 'esm', target: 'node18',
   outfile: P('plugin/skills/html-slides/tools/echarts.mjs'), minify: true });
 

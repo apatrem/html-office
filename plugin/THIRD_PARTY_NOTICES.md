@@ -11,6 +11,8 @@ The html-slides engine (`engine.js`, copied into each deck) includes these MIT-l
 
 The CSS tokenizer is bundled in the engine and the authoring tools. Its full MIT licence is included in `plugin/skills/html-slides/assets/CSS-TOKENIZER-LICENSE.txt`.
 
+The icons that `deck.mjs` embeds in a deck as pictures (`plugin/skills/html-slides/assets/icons.json`) are part of Lucide (ISC License, Copyright (c) Lucide Icons and Contributors; some icons derive from Feather, MIT License, Copyright (c) Cole Bemis). The full text is in `plugin/skills/html-slides/assets/LUCIDE-LICENSE.txt`, and each deck carries it with its engine.
+
 ECharts (Apache License 2.0, Copyright The Apache Software Foundation) is separate from the engine: loaded from a CDN or embedded by `deck.mjs pack --offline` with its licence header. It is also shipped in `plugin/skills/html-slides/assets/echarts.min.js` for local rendering. The full Apache-2.0 licence is included in `plugin/skills/html-slides/assets/ECHARTS-LICENSE.txt`.
 
 ## MIT licence text

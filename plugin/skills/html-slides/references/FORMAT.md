@@ -123,6 +123,8 @@ In the editor, Cmd/Ctrl+C copies a selected chart for another deck, and as a pic
 
 `alt` is mandatory and describes the image. Omit `src`; the engine resolves it on loading.
 
+An icon is an image that the tool draws: write `<img data-icon="name">` in the content, with a name and an optional colour from CATALOGUE › Icons, and `deck.mjs new` or `inject` replaces `data-icon` with a `data-asset` holding the picture, in a colour of the deck's branding, and adds the `icon` class. A `bg-*` fill on an `img.icon` draws a badge behind it.
+
 ## Formatting
 
 Prefer catalogue defaults. For individual exceptions, use only these classes, also exposed by the editor. Do not hard-code fonts, colours, or arbitrary inline styles.
@@ -165,3 +167,5 @@ Inert parsing precedes rendering. Active content, scripts outside permitted zone
 `--since` compares deletions, relative order, parents, layouts, detachment, coordinates, and rendered geometry (1.5 px tolerance). `--allow e12,e13` permits specified elements; `--allow s04` permits recomposing that slide. Keep a reference with stable identifiers.
 
 The checker rejects: unknown layouts/classes/shapes; active scripts except chart JSON; `on…` attributes, executable URLs, iframes/objects/embeds; external resources (`src` other than embedded images, `srcset`, `background`, `poster`, `ping`, SVG `href`, CSS `url()` other than `url(#…)`, `@import`); non-geometric styles, inline styled spans/fonts; non-theme span classes; an unknown deck `data-theme` or `data-font`; titles over two lines (three on covers); overflowing text, footer intrusion, or off-slide content; invalid charts or missing sources; merged table cells that extend past the table or overlap; images without alt/assets; duplicate `data-id`; and unpermitted changes against `--since`.
+
+On slides with the default layout the checker also prints composition notices, which never block: content that ends well above y 668 or left of x 1216, a filled frame whose lower quarter is empty, and, on a detached slide, edges that miss each other by 2–6 px and unequal gaps between neighbours along a row.
