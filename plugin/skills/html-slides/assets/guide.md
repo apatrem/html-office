@@ -358,7 +358,7 @@ Compose a slide freely by making it detached. Charts (`figure.chart`), tables (`
 
 - `data-icon` holds a name from the list below and, optionally, a colour of the branding: `acc` (default), `bg` (the page colour: for a badge or a dark slide), `ink`, `mid`, `lig`, `alert`, `t2`. `deck.mjs new` and `inject` replace it with an embedded picture and add the `alt` text and the `icon` class; `deck.mjs icons` prints the names.
 - A fill class makes a badge: `class="bg-acc"` with the `bg` colour is a white icon on an accent disc (a square when the branding sets `--radius:0`). The badge follows a later change of theme; the icon keeps the colour it was embedded with.
-- The colour is the one the deck shows at its root: the token that the branding declares on `:root` as a plain colour (hex, `rgb()`, `hsl()` or a name), or the built-in theme of the deck. A token written with `var()` or `color-mix()` stops the tool; a token set for dark slides only is not read.
+- The colour is the one the deck shows at its root: the token that the branding declares on `:root` as a plain colour (hex, `rgb()`, `hsl()` or a name), or the built-in theme of the deck. A token written with `var()` or `color-mix()` stops the tool, and so does one set on the root by another selector (`:root:not(…)`, `html.x`) or inside a conditional rule other than `@media print`; a token set for dark slides only is not read.
 - `inject` into a deck built before the icons asks for `deck.mjs upgrade` first: the engine carries the icons' licence notice.
 - On a detached slide an icon takes coordinates, square: 40–72 px. Inside a card, a box, or a callout it comes first, 48 px, above the heading.
 

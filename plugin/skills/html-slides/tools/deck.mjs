@@ -27,41 +27,78 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const ICON_COLOURS = ['acc', 'bg', 'ink', 'mid', 'lig', 'alert', 't2'];
 const PLAIN_COLOUR = /^(#[0-9a-f]{3,8}|[a-z]+|(rgb|hsl)a?\([\d\s.,%/]+\))$/i;
 const ICON_NOTICE = 'Lucide Icons and Contributors';
-// The colours a deck shows at its root: the tokens that default.css and the deck's charte declare on
-// :root or html (a later declaration wins, !important first), overlaid by the built-in theme named
-// on main#deck, as the engine overlays it. A token declared for a part of the deck only (a dark
-// slide, a print rule) is not the deck's colour and is not read.
+// Splits CSS at the given separators, reading comments, strings, parentheses and braces as CSS
+// does: a ";" inside a string or a url(), or a "}" inside a string, separates nothing.
+function cssSplit(css, separator) {
+  const parts = []; let from = 0, round = 0, curly = 0;
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i];
+    if (c === '\\') i++;
+    else if (c === '"' || c === "'") { for (i++; i < css.length && css[i] !== c; i++) if (css[i] === '\\') i++; }
+    else if (c === '/' && css[i + 1] === '*') { const end = css.indexOf('*/', i + 2); i = end < 0 ? css.length : end + 1; }
+    else if (c === '(') round++;
+    else if (c === ')') round = Math.max(0, round - 1);
+    else if (c === '{') curly++;
+    else if (c === '}') { curly = Math.max(0, curly - 1); if (separator === '}' && !curly && !round) { parts.push(css.slice(from, i + 1)); from = i + 1; } }
+    else if (c === separator && !round && !curly) { parts.push(css.slice(from, i)); from = i + 1; }
+  }
+  if (css.slice(from).trim()) parts.push(css.slice(from));
+  return parts;
+}
+const noComments = css => { let out = ''; for (let i = 0; i < css.length; i++) {
+  const c = css[i];
+  if (c === '"' || c === "'") { const start = i; for (i++; i < css.length && css[i] !== c; i++) if (css[i] === '\\') i++; out += css.slice(start, i + 1); }
+  else if (c === '/' && css[i + 1] === '*') { const end = css.indexOf('*/', i + 2); i = end < 0 ? css.length : end + 1; out += ' '; }
+  else out += c;
+} return out; };
+// The colours a deck shows at its root: the custom properties that default.css and the deck's
+// charte declare on :root or html, by the cascade (!important, then :root over html, then the
+// later one), overlaid by the built-in theme named on main#deck, as the engine overlays it
+// (:root[data-theme]). A token declared for a part of the deck (a dark slide) or for print is not
+// the deck's colour. A token that a rule the tool cannot weigh may give to the root (another
+// selector on :root or html, a conditional rule) is `unread`: an icon in that colour stops the tool.
 function brandColours(html, theme) {
-  const tokens = {}, important = {};
-  for (const css of [asset('default.css'), zone(html, 'charte') || '']) {
-    for (const [, selector, body] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      if (!selector.split(',').some(s => /^(:root|html)$/i.test(s.trim()))) continue;
-      for (const [, name, raw] of body.matchAll(/(?:^|;)\s*--([\w-]+)\s*:\s*([^;]+)/g)) {
-        const value = raw.replace(/\s*!\s*important\s*$/i, '').trim(), bang = value !== raw.trim();
-        if (bang || !important[name]) tokens[name] = value;
-        if (bang) important[name] = true;
+  const best = {}, unread = {}; let order = 0;
+  const declarations = body => cssSplit(body, ';').map(d => d.match(/^\s*--([\w-]+)\s*:([\s\S]*)$/)).filter(Boolean)
+    .map(([, name, raw]) => ({ name, value: raw.replace(/!\s*important\s*$/i, '').trim(), important: /!\s*important\s*$/i.test(raw) }));
+  // may this selector match the root element? Its last compound names :root or html, or is too general to tell.
+  const rootLike = s => { const last = cssSplit(s.replace(/[>+~]/g, ' '), ' ').filter(p => p.trim()).pop() || '';
+    return /(^|[^\w-])(:root|html)(?![\w-])/i.test(last) || /^(\*|:where\(|:is\(|:not\()/i.test(last.trim()); };
+  const above = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return true; };
+  const read = (css, condition) => {
+    for (const rule of cssSplit(noComments(css), '}')) {
+      const open = rule.indexOf('{'); if (open < 0) continue;
+      const prelude = rule.slice(0, open).trim(), body = rule.slice(open + 1, rule.lastIndexOf('}'));
+      if (prelude.startsWith('@')) { if (!/^@media\s+print$/i.test(prelude)) read(body, condition || prelude); continue; }
+      const selectors = cssSplit(prelude, ',').map(s => s.trim());
+      const weight = Math.max(...selectors.map(s => /^:root$/i.test(s) ? 2 : /^html$/i.test(s) ? 1 : 0));
+      for (const d of declarations(body)) {
+        if (condition || !weight) { if (selectors.some(rootLike)) unread[d.name] = condition ? `${condition} { ${prelude} }` : prelude; continue; }
+        const rank = [d.important ? 1 : 0, weight, ++order];
+        if (!best[d.name] || above(rank, best[d.name].rank)) best[d.name] = { value: d.value, rank };
       }
     }
-  }
+  };
+  read(asset('default.css')); read(zone(html, 'charte') || '');
   const themes = JSON.parse(asset('themes.json'));
-  if (theme && Object.hasOwn(themes, theme)) for (const [name, value] of Object.entries(themes[theme])) if (!important[name]) tokens[name] = value;
-  return tokens;
+  if (theme && Object.hasOwn(themes, theme)) for (const [name, value] of Object.entries(themes[theme])) if (!best[name]?.rank[0]) best[name] = { value, rank: [0, 3, ++order] };
+  return { tokens: Object.fromEntries(Object.entries(best).map(([name, b]) => [name, b.value])), unread };
 }
 const attrText = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 // Returns the deck with every <img data-icon> replaced by the picture it names. `added` tells
 // whether the deck gained an icon, for the licence notice that inject asks of the engine.
 function withIcons(html, report = {}) {
   if (!/\bdata-icon\b/i.test(html)) return html;
-  const { images, deck } = iconImages(html);
+  const { images, deck, engine } = iconImages(html);
   if (!images.length) return html;
-  const set = JSON.parse(asset('icons.json')), colours = brandColours(html, deck['data-theme']);
+  const set = JSON.parse(asset('icons.json')), { tokens: colours, unread } = brandColours(html, deck['data-theme']);
   const assets = JSON.parse(zone(html, 'assets') || '{}');
   const picture = (name, stroke) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${set[name]}</svg>`;
   // An asset under an icon's id is redrawn when it is that icon in another colour; anything else is
   // the user's own picture, and the icon takes the next free id instead.
-  const isIcon = (a, name) => a?.type === 'image/svg+xml' && typeof a.data === 'string'
-    && /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24" fill="none" stroke="[^"<>]*" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">/.test(Buffer.from(a.data, 'base64').toString())
-    && Buffer.from(a.data, 'base64').toString().endsWith(`>${set[name]}</svg>`);
+  const isIcon = (a, name) => { if (a?.type !== 'image/svg+xml' || typeof a.data !== 'string') return false;
+    const svg = Buffer.from(a.data, 'base64').toString(), stroke = (svg.match(/^<svg [^>]*? stroke="([^"<>]*)"/) || [])[1];
+    return stroke !== undefined && svg === picture(name, stroke); };
   let out = html;
   for (const { start, end, attrs } of images.sort((a, b) => b.start - a.start)) {
     const get = k => attrs.find(a => a.name === k)?.value;
@@ -72,6 +109,7 @@ function withIcons(html, report = {}) {
       die(`Unknown icon "${name}"${close.length ? ' (close names: ' + close.slice(0, 8).join(', ') + ')' : ''}. List: deck.mjs icons`);
     }
     if (rest.length || !ICON_COLOURS.includes(colour)) die(`Icon "${value}": the colour is one of ${ICON_COLOURS.join(', ')}`);
+    if (Object.hasOwn(unread, colour)) die(`Icon "${value}": the branding sets --${colour} in a rule the tool does not weigh (${unread[colour]}). Declare the colour on :root alone`);
     const stroke = colours[colour];
     if (!stroke || !PLAIN_COLOUR.test(stroke)) die(`Icon "${value}": the branding gives no plain colour for --${colour} (a hex, rgb(), hsl() or named colour on :root; var() and color-mix() are not read)`);
     let id = `icon-${name}-${colour}`;
@@ -84,7 +122,7 @@ function withIcons(html, report = {}) {
     kept.push({ name: 'data-asset', value: id });
     out = out.slice(0, start) + '<img' + kept.map(a => ` ${a.name}="${attrText(a.value)}"`).join('') + '>' + out.slice(end);
   }
-  report.added = true;
+  report.added = true; report.engine = engine;
   return setZone(out, 'assets', JSON.stringify(assets).replace(/</g, '\\u003c'));
 }
 
@@ -154,7 +192,7 @@ const cmds = {
     const icons = {};
     const next = withIcons(setZone(html, 'main', '\n' + content.trim() + '\n'), icons);
     // The engine carries the licence notices of what a deck embeds: an engine from before the icons does not carry theirs.
-    if (icons.added && !(zone(next, 'engine') || '').includes(ICON_NOTICE)) die(`This deck's engine is older than the icons and does not carry their licence notice. Run first: deck.mjs upgrade ${file}`);
+    if (icons.added && !icons.engine.includes(ICON_NOTICE)) die(`This deck's engine is older than the icons and does not carry their licence notice. Run first: deck.mjs upgrade ${file}`);
     preflight(next);
     fs.writeFileSync(file, next);
     console.log(`Content injected into ${file} (${kept} SVG caches preserved). Run pack to recalculate the others.`);

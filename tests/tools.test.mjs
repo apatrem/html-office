@@ -330,17 +330,21 @@ test('an icon never replaces a picture of the user, and is read as a browser rea
  // the deck already holds a picture of the user under the id an icon would take
  const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
  let html=fs.readFileSync(file,'utf8');
- fs.writeFileSync(file,html.replace(/(<script\b[^>]*\bid="assets"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,b)=>a+JSON.stringify({'icon-users-acc':{type:'image/png',data:png}})+b));
- const mine='<img data-asset="icon-users-acc" alt="My picture" class="w-2">';
- fs.writeFileSync(content,slide(mine+'<img data-icon="users" class="w-2">'));
+ // … and an SVG of the user that wraps an icon's own paths with a shape of theirs (re-verification of the review)
+ const own=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#14517A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="1" width="22" height="22"/>${iconSet().leaf}</svg>`).toString('base64');
+ fs.writeFileSync(file,html.replace(/(<script\b[^>]*\bid="assets"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,b)=>a+JSON.stringify({'icon-users-acc':{type:'image/png',data:png},'icon-leaf-acc':{type:'image/svg+xml',data:own}})+b));
+ const mine='<img data-asset="icon-users-acc" alt="My picture" class="w-2"><img data-asset="icon-leaf-acc" alt="My drawing" class="w-2">';
+ fs.writeFileSync(content,slide(mine+'<img data-icon="users" class="w-2"><img data-icon="leaf" class="w-2">'));
  r=run('deck','inject',file,content);assert.equal(r.status,0,r.stderr);
  html=fs.readFileSync(file,'utf8');let assets=JSON.parse(zone(html,'assets'));
  assert.deepEqual(assets['icon-users-acc'],{type:'image/png',data:png},'the picture of the user is untouched');
  assert.equal(assets['icon-users-acc-2'].type,'image/svg+xml','the icon takes the next free id');
+ assert.equal(assets['icon-leaf-acc'].data,own);assert.ok(assets['icon-leaf-acc-2']);
  assert.ok(zone(html,'main').includes(mine)&&zone(html,'main').includes('data-asset="icon-users-acc-2"'));
  r=run('deck','inject',file,content);assert.equal(r.status,0,r.stderr);
  assets=JSON.parse(zone(fs.readFileSync(file,'utf8'),'assets'));
- assert.deepEqual(Object.keys(assets).sort(),['icon-users-acc','icon-users-acc-2'],'a second injection redraws the icon under the id it has');
+ assert.deepEqual(Object.keys(assets).sort(),['icon-leaf-acc','icon-leaf-acc-2','icon-users-acc','icon-users-acc-2'],'a second injection redraws each icon under the id it has');
+ assert.equal(assets['icon-leaf-acc'].data,own,'a drawing of the user that contains an icon is not that icon');
  // quoting, case, a ">" inside a value, a tag inside a comment, attributes given twice
  fs.writeFileSync(content,slide(`<img data-icon="users bg" alt="A > B" class="bg-acc w-2"><IMG DATA-ICON='target' CLASS='w-2' alt='It&#39;s "here"'>`+
   '<!-- <img data-icon="no-such-icon"> --><img data-icon="leaf" class="w-2" class="w-4" src="https://example.org/x.png" data-asset="other">'));
@@ -349,7 +353,7 @@ test('an icon never replaces a picture of the user, and is read as a browser rea
  assert.ok(main.includes('<img alt="A > B" class="bg-acc w-2 icon" data-asset="icon-users-bg">'),'the badge class and the alt text survive a ">" in a value: '+main);
  assert.ok(main.includes('<img class="w-2 icon" alt="It\'s &quot;here&quot;" data-asset="icon-target-acc">'),'single quotes and upper case are read: '+main);
  assert.ok(main.includes('<!-- <img data-icon="no-such-icon"> -->'),'a comment is left alone');
- assert.ok(main.includes('<img class="w-2 icon" alt="leaf icon" data-asset="icon-leaf-acc">'),'the first of two attributes counts, and the icon has no other source: '+main);
+ assert.ok(main.includes('<img class="w-2 icon" alt="leaf icon" data-asset="icon-leaf-acc-2">'),'the first of two attributes counts, the icon has no other source, and the drawing of the user keeps its id: '+main);
  assert.ok(!/data-icon=/i.test(main.replace(/<!--[\s\S]*?-->/g,'')));
  r=run('check',file,'--json');assert.equal(r.status,0,r.stdout+r.stderr);
 });
@@ -369,14 +373,38 @@ test('an icon takes the colour the deck shows at its root, and an engine older t
  html=fs.readFileSync(file,'utf8');
  assert.ok(iconOf(html,'icon-leaf-mid').includes(`stroke="${themes.green.mid}"`),'the theme is read whatever the quoting of data-theme');
  assert.match(iconOf(html,'icon-users-acc'),/stroke="#AA0000"/,'an !important token of the charte stays above the built-in theme, as in the browser');
- // a deck built before the icons: its engine does not carry their licence notice
- const old=path.join(dir,'icons-old-deck.html');fs.copyFileSync(path.join(root,'plugin/skills/html-slides/examples/community-garden.html'),old);
- const before=fs.readFileSync(old,'utf8');
- assert.ok(!zone(before,'engine').includes('Lucide Icons and Contributors'),'the example decks embed a released engine from before the icons; replace this fixture when they are rebuilt');
- const first=(zone(before,'main').match(/<section\b[\s\S]*?<\/section>/)||[])[0];
- fs.writeFileSync(content,zone(before,'main').replace(first,first.replace(/<\/section>$/,'<img data-icon="users" class="w-2"></section>')));
+ // the cascade at the root, as a browser resolves it (re-verification of the review)
+ const one=slide('<img data-icon="users" class="w-2">');
+ const strokeWith=extra=>{fs.writeFileSync(charte,asset('default.css')+'\n'+extra+'\n');fs.writeFileSync(content,one);
+  const r=run('deck','new',file,'--content',content,'--charte',charte,'--force');
+  return r.status===0?(iconOf(fs.readFileSync(file,'utf8'),'icon-users-acc').match(/stroke="([^"]*)"/)||[])[1]:r.stderr;};
+ assert.equal(strokeWith(':root{--acc:#123456}@media print{:root{--acc:#ABCDEF}}'),'#123456','a print rule is not the colour of the screen');
+ assert.equal(strokeWith(':root{--acc:#123456;--memo:"a;--acc:#ABCDEF;z"}'),'#123456','text inside a string is not a declaration');
+ assert.equal(strokeWith(':root{--memo:"}";--acc:#123456}'),'#123456','a brace inside a string closes nothing');
+ assert.equal(strokeWith(':root{--acc:#123456}html{--acc:#ABCDEF}'),'#123456',':root outranks html, whatever the order');
+ assert.equal(strokeWith('html{--acc:#ABCDEF !important}:root{--acc:#123456}'),'#ABCDEF','!important outranks the selector');
+ assert.equal(strokeWith(':root .slide.dark, .slide.dark{--acc:#ABCDEF}'),'#14517A','a rule for a part of the deck is not read');
+ assert.match(strokeWith(':root:not(x){--acc:#123456}'),/sets --acc in a rule the tool does not weigh \(:root:not\(x\)\)\. Declare the colour on :root alone/);
+ assert.match(strokeWith('@supports (color:red){:root{--acc:#ABCDEF}}'),/does not weigh \(@supports \(color:red\) \{ :root \}\)/);
+ assert.match(strokeWith('html.print{--acc:#ABCDEF}'),/does not weigh \(html\.print\)/);
+ // an engine from before the icons does not carry their licence notice: a fixture made here, so
+ // that the test does not depend on the example decks, which are rebuilt at each release
+ const old=path.join(dir,'icons-old-deck.html');
+ fs.writeFileSync(content,slide('<p class="body">Text</p>'));
+ r=run('deck','new',old,'--content',content,'--force');assert.equal(r.status,0,r.stderr);
+ const current=fs.readFileSync(old,'utf8');
+ assert.ok(zone(current,'engine').includes('Lucide Icons and Contributors'));
+ const before=current.replace(zone(current,'engine'),zone(current,'engine').replaceAll('Lucide Icons and Contributors','L. I. and Contributors'));
+ assert.ok(!zone(before,'engine').includes('Lucide Icons and Contributors'));
+ fs.writeFileSync(old,before);
+ fs.writeFileSync(content,slide('<!-- <script id="engine">Lucide Icons and Contributors</script> --><img data-icon="users" class="w-2">'));
  r=run('deck','inject',old,content);assert.equal(r.status,1,r.stdout);assert.match(r.stderr,/does not carry their licence notice\. Run first: deck\.mjs upgrade/);
- assert.equal(fs.readFileSync(old,'utf8'),before,'the deck is left as it was');
+ assert.equal(fs.readFileSync(old,'utf8'),before,'the deck is left as it was, and a comment that quotes the notice does not stand for the engine');
+ // the notice is read in the engine script itself, however its id is quoted
+ fs.writeFileSync(old,current.replace(/(<script\b[^>]*\b)id="engine"/,"$1id='engine'"));
+ fs.writeFileSync(content,one);
+ r=run('deck','inject',old,content);assert.equal(r.status,0,r.stderr);
+ assert.ok(/data-asset="icon-users-acc"/.test(fs.readFileSync(old,'utf8')));
 });
 test('an unknown icon, an unknown colour and a branding without a plain colour stop the tool',()=>{
  const content=path.join(dir,'icons-bad.html'),file=path.join(dir,'icons-bad-deck.html');
