@@ -15,15 +15,43 @@ Deliver one `.html` file with semantic content, a theme, JSON chart data, cached
 
 ## Create a deck
 
-1. Establish the objective, audience, length, and branding (default: `assets/default.css`). Ask one bundled question only if decisive information is missing; otherwise state assumptions and proceed.
-2. Present the storyline in conversation before writing: one main message, three to five mutually exclusive and collectively exhaustive arguments, then the slide-by-slide plan with layout, archetype, message title, and chart. Aim below 20 slides for a one-hour meeting.
+1. Establish the objective, audience, length, use (projected and spoken, or read alone), and branding (default: `assets/default.css`; with a presentation given as the model, see Brand from an existing presentation). Ask one bundled question only if decisive information is missing; otherwise state assumptions and proceed.
+2. Present the storyline in conversation before writing: one main message, three to five mutually exclusive and collectively exhaustive arguments, then the slide-by-slide plan with message title, composition (what the slide shows and where), and chart. Aim below 20 slides for a one-hour meeting. Fit the deck to its use: spoken, one to two minutes per slide and few words on each; read alone, slides that carry the whole argument.
 3. Write `content.html` containing only `<section class="slide">` elements using FORMAT/CATALOGUE. No styles or scripts other than chart JSON; no literal colours.
 4. Build: `node <skill>/tools/deck.mjs new output.html --title "…" --footer "… · Discussion draft" --content content.html`. Use `--charte theme.css` for requested branding. For a built-in colour set or another body font, add `data-theme` or `data-font` to `main#deck` (FORMAT › Theme and font) instead of editing the charte.
 5. Add images with `deck.mjs add-image output.html image.png`; use the returned identifier in `<img data-asset="a1" alt="…">`. Do not put base64 in the content.
 6. Render charts and PDF: `deck.mjs pack output.html --pdf output.pdf`. Use `--offline` if offline chart editing is required.
 7. Check: `check.mjs output.html --shots <scratch>/shots`. Fix each error in the content, inject, pack, and check again. After two unsuccessful repair passes, stop and report the remaining problems.
-8. Inspect every screenshot for alignment, density, chart labels, and title consistency. Automated checks cannot establish all visual quality.
+8. Inspect every screenshot, each slide on its own and against its neighbours: unequal gaps, edges that almost align, like blocks of unlike sizes, frames mostly empty or text cramped against an edge, an empty lower or right third, too many fills, weak contrast between a text and its fill, a word broken across two lines, a figure separated from its unit, a source touching the content above it, chart labels, and titles or content that start at different heights from slide to slide. Fix what you see and look again. Automated checks cannot establish all visual quality.
 9. Deliver HTML and PDF. Explain: open in Chrome/Edge, click **Edit**, save with Cmd/Ctrl+S. Identify illustrative figures and missing sources.
+
+## Compose each slide
+
+- Compose slides freely. Make a slide detached (`data-detached`) and place each element by hand (CATALOGUE › Free-composition primitives), so that the composition follows the message and fills the page. The catalogue's layouts and archetypes are examples to draw on, not moulds: reuse one as it is only where it fits the content and leaves no large empty area.
+- Fill the page. Size boxes, charts, and tables so that the content reaches the right margin and the bottom of the content area (x 64–1216, down to y 668). A slide whose lower or right third is empty needs a larger composition, a second element (a key figure, the reading of the chart, a callout stating the consequence), or merging with its neighbour.
+- Give every slide something to look at besides text: a chart, a table, a diagram, key figures, a picture, or a row of cards. A title over bullets is not a slide. Vary the structure from slide to slide: columns of blocks with a heading each, a chevron process, a diagram of boxes, shapes, and arrows, a chart beside its reading, a table beside a callout, a row of key figures.
+- Repeat one motif through the deck so that its slides belong together: for example a numbered disc (`.shape[data-shape="ellipse"]`) or a key figure opening each block, always at the same place and size.
+- By default make the cover and the closing slide dark (`class="slide dark"`) and keep the content slides light.
+- Redraw a diagram from the source with boxes, shapes, and arrows instead of pasting its picture. Keep a picture only for a photograph or a figure that cannot be redrawn, and give it at least a third of the page.
+- Use one column grid on a slide. The content is 1,152 px wide (x 64–1216); with 24 px gutters, two columns are 564 px wide, three 368, four 270, and a wide column beside a narrow one 760 + 368. Every block spans whole columns of that grid, in every row of the slide: do not put halves above thirds.
+- Use one gap everywhere: 24 px between frames, across and down, on every slide; 8 px between a heading and the block it labels. Inside a container the theme sets the gap (20 px between cards, 8 px between steps, 6 px between matrix cells) and it cannot be changed: align what lies above or below a container with the container's frame, not with its single blocks.
+- Keep the bands fixed from slide to slide: the title in the same frame, the content starting at the same y under it, `.source` on the last line above y 668.
+- Make like blocks alike: the same y and height along a row, the same x and width down a column, the same inner structure in the same order. For a row or a grid of like blocks, put one container in one frame (`.cards.cols-2` to `cols-4`, `.steps.cols-N`, `.matrix`) rather than one box per block: the theme gives the blocks equal sizes and gaps, and the row reflows when a block is added or removed.
+- Set text sizes for reading. Text in boxes, cards, and callouts is 16 px or more: add `fs-m` (16 px) or `fs-l` (20 px), on each card of a container. The title stays clearly larger than any text but key figures; `fs-s` is for sources, notes, and dense tables.
+- Size each frame to its content, and each text to its frame. A frame whose text fills less than two thirds of it needs larger text, the missing evidence, or a smaller frame beside a larger neighbour.
+- Restrain the fills. Ordinary blocks share one neutral fill (`bg-tint`, or the default card); one accent fill (`bg-acc` or `bg-dark`) marks the single block that carries the message. Do not mix bordered, tinted, accent, and dark blocks on a slide unless each difference means something.
+- Do not decorate with accent rules or stripes: no coloured bar along the edge of a block, under a title, or across the slide. Set a block apart with its fill. A recurring mark of the user's own brand is not decoration.
+
+## Brand from an existing presentation
+
+When the user gives a presentation (`.pptx`) as the model, carry its visual identity, not only its colours.
+
+1. Unzip the model and read it: `ppt/theme/theme1.xml` for the colour scheme and the fonts; the slide master and the layouts for the title style and the marks that recur on every slide (a marker beside the title, a logo, a rule); `ppt/media` and the `_rels` files of the cover, a content slide, and the closing slide for the logo and the pictures. Look at the model's slides if a renderer is available.
+2. Write `theme.css` as a copy of `assets/default.css` with the model's values: its main colour in `--acc`, its next colours in `--mid` and `--lig`, its text, panel, and secondary colours in `--ink`, `--tint`, `--callout`, and `--t2`, its fonts in `--font` and `--title-font`. Add `--radius:0` when the model's blocks have square corners (cards, boxes, and callouts are rounded by 10 px otherwise). Pass it with `--charte`.
+3. Add the logo (`add-image … --raw` keeps its transparency) and the pictures of the cover and the closing slide with `add-image`.
+4. Compose the cover and the closing slide like the model's, as detached slides that keep `data-layout="cover"` and `data-layout="end"`: `class="slide dark"` when the model's are dark; the picture full-bleed (`--x:0;--y:0;--w:1280;--h:720`) or in a frame; the logo; the title. These two layouts have no footer, accept elements down to y 720, draw a thin frame 28 px inside the slide, and keep their own text sizes on a detached slide too (cover `h1` 46 px, closing `.lead` 17 px, `.tracker` 11 px; `fs-*` changes them). On a slide with the default layout a picture stops at y 668. Darken a picture that lies under white text with an image tool if one is available; otherwise put the text beside the picture.
+5. Repeat the model's recurring marks on every content slide, at the same coordinates on each: its title colour (`c-acc` on `h1`), the marker beside the title drawn with one or two shapes (the left margin, x below 64, may hold it), and the logo where the model puts it.
+6. In the delivery note, list what was carried and what the format could not carry.
 
 ## Edit an existing deck
 
@@ -41,7 +69,7 @@ Deliver one `.html` file with semantic content, a theme, JSON chart data, cached
 - Put the answer first, followed by evidence. Every element supports the title; remove distractions.
 - Choose charts by message: ranking → `hbar`; short sequence → `column`; long sequence → `line`; composition → `stacked`; bridge between values → `waterfall`; three-variable relationship → `bubble`; schedule → `gantt`.
 - Match the user's language and number conventions. English examples use decimal points. Every chart has a unit (except Gantt) and every chart slide has `<p class="source">`. Label invented or unsourced demonstration figures with `<p class="sticker">Illustrative</p>` and an illustrative source. Never fabricate source attribution.
-- Keep text blocks ≤60 words, lists ≤5 bullets, cards ≤30 words each and ≤4 per slide, tables ≤7 rows and ≤5 columns. Split rather than shrink.
+- Fill the page without overflow: nothing clipped, overlapping, or outside the margins, and no text below `fs-s`. Split a slide when its content does not fit; merge two slides that are each half empty.
 - Write short, active sentences in plain language. Use only one focal emphasis per slide.
 - Use catalogue defaults and supported `fs-*`, `ta-*`, `c-*`, `bg-*`, `t-bold`, `<b>`, `<i>`, and theme-colour spans for exceptions. Preserve formatting made by the user.
 - Use `shape[data-shape]` on detached slides for diagrams; do not hand-draw chart SVGs.

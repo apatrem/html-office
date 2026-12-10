@@ -19,4 +19,5 @@ Durable decisions of html-office, one ADR each. A record keeps the reasoning it 
 | [013](013-cross-product-clipboard.md) | Cross-product clipboard | All | Accepted; implemented except X02d and X02f (Data chart pairs) |
 | [014](014-data-pivot-tables.md) | Basic editable pivot tables | Data | Implemented |
 | [015](015-data-xlsx-reader.md) | XLSX reader (SheetJS Community Edition) | Data | Accepted; implemented |
-| [016](016-slides-go-stop-gate.md) | Slides go/stop gate: generation measured against PPTX; Data and Text frozen until its outcome | All | Accepted; not run yet |
+| [016](016-slides-go-stop-gate.md) | Slides go/stop gate: generation measured against PPTX; Data and Text frozen until its outcome | All | Accepted; pilot run on 7 December 2026, campaign on hold, no outcome yet |
+| [017](017-slides-free-composition.md) | Slides skill: free composition by default, composition rules, blocks without accent rules | Slides | Accepted; implemented, not released |

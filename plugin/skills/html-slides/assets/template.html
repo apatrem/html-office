@@ -139,7 +139,7 @@ The theme places `.tracker`, `h1`, `.sticker`, `.source`, and `.cartouche` outsi
 ```
 
 - Only `--x`, `--y`, `--w`, `--h` are allowed in `style`, as unitless numbers.
-- The editor detaches on the first manual move. Use detached slides only for free compositions such as diagrams; otherwise prefer a layout.
+- The editor detaches on the first manual move. A detached slide suits any composed slide; a layout suits a slide whose content it fits as it is.
 - Detachment freezes all elements so neighbours do not move unexpectedly. Styles contain geometry only; colours/fonts still come from classes.
 - Removing `data-detached` and positional styles restores the layout (**Reset layout** in the editor).
 
@@ -329,19 +329,20 @@ The checker rejects: unknown layouts/classes/shapes; active scripts except chart
 
 ## Free-composition primitives
 
-Use a detached slide when no archetype fits. Position each element with `--x`, `--y`, `--w`, `--h`, preferably on an 8 px grid, inside x=64–1216 and y=44–668.
+Compose a slide freely by making it detached. Charts (`figure.chart`), tables (`table.t`), and images take coordinates like the classes below. Position each element with `--x`, `--y`, `--w`, `--h`, preferably on an 8 px grid, inside x=64–1216 and y=44–668.
 
 | Class | Appearance |
 | --- | --- |
-| `.box` with `bg-*` | Bordered, tinted, accent, or dark box; legacy `.box.tint/.accent/.dark` remain supported |
+| `.box` with `bg-*` | Outlined (no fill class), tinted, accent, or dark box with rounded corners; legacy `.box.tint/.accent/.dark` remain supported |
 | `.shape[data-shape]` | Filled geometric shape, chevron, or arrow; short centred text (see FORMAT.md) |
 | `.arrow` | Centred text arrow (→ ↓ ⇄) |
 | `.rule` | Horizontal rule |
-| `.callout` | Left-rule callout |
+| `.callout` | Tinted block for the takeaway |
 | `.kpi`, `.kpi.sm` | Key figure; `&lt;small&gt;` for its label |
 | `.lead`, `.body`, `.t2` | Introduction, body, secondary text |
 | `.hl`, `.neg` | Inline accent emphasis, negative/alert emphasis |
 | `img[data-asset]` | Image with alt text |
+| `.cards.cols-N`, `.steps.cols-N`, `.matrix`, `.stack` | The archetypes' containers in one frame: equal blocks and gaps from the theme; give the frame the height of its content |
 
 ```html
 &lt;section class=&quot;slide&quot; id=&quot;s07&quot; data-layout=&quot;default&quot; data-detached&gt;
@@ -350,12 +351,15 @@ Use a detached slide when no archetype fits. Position each element with `--x`, `
   &lt;div class=&quot;box bg-tint&quot; style=&quot;--x:64;--y:216;--w:336;--h:168&quot;&gt;&lt;h3&gt;Prepare&lt;/h3&gt;&lt;p&gt;…&lt;/p&gt;&lt;/div&gt;
   &lt;div class=&quot;arrow&quot; style=&quot;--x:400;--y:272;--w:72;--h:56&quot;&gt;→&lt;/div&gt;
   &lt;div class=&quot;box bg-acc&quot; style=&quot;--x:472;--y:216;--w:336;--h:168&quot;&gt;&lt;h3&gt;Plant&lt;/h3&gt;&lt;p&gt;…&lt;/p&gt;&lt;/div&gt;
+  &lt;div class=&quot;cards cols-3&quot; style=&quot;--x:64;--y:408;--w:1152;--h:136&quot;&gt;
+    &lt;div class=&quot;card&quot;&gt;&lt;h3&gt;Tools&lt;/h3&gt;…&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;h3&gt;Seeds&lt;/h3&gt;…&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;h3&gt;Water&lt;/h3&gt;…&lt;/div&gt;
+  &lt;/div&gt;
 &lt;/section&gt;
 ```
 
 ## Density limits
 
-Title: two lines (roughly 110 characters). Text block: 60 words. List: five bullets. Cards: four, 30 words each. Table: seven rows, five columns. One slide communicates one message; split when needed.
+Title: two lines (roughly 110 characters). One slide communicates one message. Fill the page without overflow and without text below `fs-s`; split when the content does not fit, and merge slides that are each half empty.
 
 # html-slides charts
 

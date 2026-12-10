@@ -1,6 +1,6 @@
 # html-slides catalogue
 
-**Layouts** structure a slide; **archetypes** organise its content. Choose the archetype first, then the simplest layout that supports it (usually `default`). See `<skill>/examples/catalogue.html`; use `check.mjs --shots` for screenshots.
+**Layouts** structure a slide; **archetypes** organise its content. Both are examples to draw on, not moulds: compose slides freely with the free-composition primitives below, and reuse a layout or an archetype as it is only where it fits the content and fills the page. See `<skill>/examples/catalogue.html`; use `check.mjs --shots` for screenshots.
 
 ## Layouts
 
@@ -91,19 +91,20 @@
 
 ## Free-composition primitives
 
-Use a detached slide when no archetype fits. Position each element with `--x`, `--y`, `--w`, `--h`, preferably on an 8 px grid, inside x=64–1216 and y=44–668.
+Compose a slide freely by making it detached. Charts (`figure.chart`), tables (`table.t`), and images take coordinates like the classes below. Position each element with `--x`, `--y`, `--w`, `--h`, preferably on an 8 px grid, inside x=64–1216 and y=44–668.
 
 | Class | Appearance |
 | --- | --- |
-| `.box` with `bg-*` | Bordered, tinted, accent, or dark box; legacy `.box.tint/.accent/.dark` remain supported |
+| `.box` with `bg-*` | Outlined (no fill class), tinted, accent, or dark box with rounded corners; legacy `.box.tint/.accent/.dark` remain supported |
 | `.shape[data-shape]` | Filled geometric shape, chevron, or arrow; short centred text (see FORMAT.md) |
 | `.arrow` | Centred text arrow (→ ↓ ⇄) |
 | `.rule` | Horizontal rule |
-| `.callout` | Left-rule callout |
+| `.callout` | Tinted block for the takeaway |
 | `.kpi`, `.kpi.sm` | Key figure; `<small>` for its label |
 | `.lead`, `.body`, `.t2` | Introduction, body, secondary text |
 | `.hl`, `.neg` | Inline accent emphasis, negative/alert emphasis |
 | `img[data-asset]` | Image with alt text |
+| `.cards.cols-N`, `.steps.cols-N`, `.matrix`, `.stack` | The archetypes' containers in one frame: equal blocks and gaps from the theme; give the frame the height of its content |
 
 ```html
 <section class="slide" id="s07" data-layout="default" data-detached>
@@ -112,9 +113,12 @@ Use a detached slide when no archetype fits. Position each element with `--x`, `
   <div class="box bg-tint" style="--x:64;--y:216;--w:336;--h:168"><h3>Prepare</h3><p>…</p></div>
   <div class="arrow" style="--x:400;--y:272;--w:72;--h:56">→</div>
   <div class="box bg-acc" style="--x:472;--y:216;--w:336;--h:168"><h3>Plant</h3><p>…</p></div>
+  <div class="cards cols-3" style="--x:64;--y:408;--w:1152;--h:136">
+    <div class="card"><h3>Tools</h3>…</div><div class="card"><h3>Seeds</h3>…</div><div class="card"><h3>Water</h3>…</div>
+  </div>
 </section>
 ```
 
 ## Density limits
 
-Title: two lines (roughly 110 characters). Text block: 60 words. List: five bullets. Cards: four, 30 words each. Table: seven rows, five columns. One slide communicates one message; split when needed.
+Title: two lines (roughly 110 characters). One slide communicates one message. Fill the page without overflow and without text below `fs-s`; split when the content does not fit, and merge slides that are each half empty.

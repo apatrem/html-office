@@ -163,6 +163,12 @@ Run this on a copy of `data-pnl.html`, in Chrome, then Safari and Firefox for st
    - **Drop**: select a link and an image on a web page and drag them into a text being edited: only their text arrives, no image and no link. Dragging words within the same box still moves them.
    - **Print from edit mode**: in edit mode, File › Print (or Cmd/Ctrl+P): one page per slide, each slide filling its page from the top left, no blank page at the end; the same in reading mode (Chrome, Safari, Firefox).
    - **Delete slide, then Cancel**: delete a slide, type in another slide's title, then click *Cancel* in the "Slide deleted" notice: the slide comes back in its place, and the typed text stays.
+8. **Rounded blocks without accent rules ([ADR-017](decisions/017-slides-free-composition.md))**. `slides-catalogue.html` keeps the theme of the last release, so build a deck with the theme of the checkout: `node plugin/skills/html-slides/tools/deck.mjs new dist/latest/slides-rounded.html --title "Rounded blocks" --footer "Fictional catalogue examples" --content decks/catalogue-content.html`. Open it in Chrome, then Safari and Firefox.
+   - Cards, callouts, boxes and the cells of the 2×2 matrix have rounded corners. No coloured rule on top of a card, on the left of a callout or above the title of the closing slide.
+   - Insert › Block › Box, then Callout: both are rounded; resizing one keeps its corners.
+   - Present, then File › Print and the PDF: the corners are rounded there too, with no white square behind a filled block.
+   - Each theme of Theme & font keeps one neutral fill for the blocks; text stays readable on every fill.
+   - `slides-catalogue.html` itself (previous theme) still shows square blocks with their rules: an existing deck is not changed.
 
 ## 4. All three products
 
