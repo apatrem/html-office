@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { documentation } from './guide.mjs';
 import { verifyECharts } from './echarts-integrity.mjs';
 import { bundledPackages, packageAt, packageEntries, groupNotices, formatNotices } from '../packages/shared/notices.mjs';
+import { CHARTES } from '../packages/shared/themes/chartes.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = (...a) => path.join(root, ...a);
@@ -55,6 +56,8 @@ await build({ entryPoints: [P('tools/validation.mjs')], bundle: true, platform: 
   outfile: P('plugin/skills/html-slides/tools/validation.mjs'), minify: true, legalComments: 'eof' });
 await build({ entryPoints: [P('src/format.js')], bundle: true, platform: 'node', format: 'esm', target: 'node18',
   outfile: P('plugin/skills/html-slides/tools/format.mjs'), minify: true });
+// The colours of the built-in themes, for the tool that draws icons in a deck's branding (deck.mjs).
+fs.writeFileSync(P('plugin/skills/html-slides/assets/themes.json'), JSON.stringify(CHARTES, null, 1) + '\n');
 await build({ entryPoints: [P('packages/shared/charts/echarts.mjs')], bundle: true, platform: 'node', format: 'esm', target: 'node18',
   outfile: P('plugin/skills/html-slides/tools/echarts.mjs'), minify: true });
 

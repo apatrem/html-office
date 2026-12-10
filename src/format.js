@@ -14,7 +14,6 @@ export const CONTENT_CLASSES = ['slide', 'dark', 'tracker', 'sticker', 'source',
 // main#deck[data-font] the body font. Absent means the document's own charte and font.
 export const THEMES = Object.keys(CHARTES);
 // Colour tokens of a built-in charte, for the tools that draw in a deck's colours outside a browser.
-export const themeTokens = id => THEMES.includes(id) ? CHARTES[id] : null;
 export const DECK_FONTS = FONTS.map(([id]) => id);
 
 // ---------- safety rules: deck content never runs code or loads an external resource ----------

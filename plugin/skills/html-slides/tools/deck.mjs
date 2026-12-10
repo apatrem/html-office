@@ -12,7 +12,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { asset, zone, setZone, upgrade, withOffline, openDeck, args, importAny, VERSION, preflight } from './lib.mjs';
-import { themeTokens } from './format.mjs';
 
 const A = args(process.argv.slice(2));
 const [cmd, file, second] = A._;
@@ -29,7 +28,8 @@ const PLAIN_COLOUR = /^(#[0-9a-f]{3,8}|[a-z]+|(rgb|hsl)a?\([\d\s.,%/]+\))$/i;
 function brandColours(html) {
   const read = css => Object.fromEntries([...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/--([\w-]+)\s*:\s*([^;}]+)/g)].map(m => [m[1], m[2].trim()]));
   const theme = ((html.match(/<main\b[^>]*\bid="deck"[^>]*>/) || [''])[0].match(/\bdata-theme="([^"]*)"/) || [])[1];
-  return { ...read(asset('default.css')), ...read(zone(html, 'charte') || ''), ...(themeTokens(theme) || {}) };
+  const themes = JSON.parse(asset('themes.json'));
+  return { ...read(asset('default.css')), ...read(zone(html, 'charte') || ''), ...(Object.hasOwn(themes, theme) ? themes[theme] : {}) };
 }
 function withIcons(html) {
   const main = zone(html, 'main');

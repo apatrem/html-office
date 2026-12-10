@@ -293,7 +293,7 @@ test('deck.mjs pdf closes the browser when the PDF cannot be written',()=>{
 const iconSet=()=>JSON.parse(asset('icons.json'));
 const iconOf=(html,id)=>Buffer.from(JSON.parse(zone(html,'assets'))[id].data,'base64').toString();
 test('new and inject embed the icons the content names, in a colour of the branding',async()=>{
- const {themeTokens}=await import('../plugin/skills/html-slides/tools/format.mjs');
+ const themes=JSON.parse(asset('themes.json'));
  const content=path.join(dir,'icons-content.html'),file=path.join(dir,'icons.html');
  const slide=inner=>`<section class="slide" id="s01" data-layout="default"><h1>Short title</h1>${inner}</section>`;
  fs.writeFileSync(content,slide('<div class="cards cols-2"><div class="card"><img data-icon="shield-check bg" class="bg-acc" alt=""><h3>A</h3>B</div>'+
@@ -318,7 +318,7 @@ test('new and inject embed the icons the content names, in a colour of the brand
  fs.writeFileSync(content,slide('<img data-icon="leaf mid">'));
  r=run('deck','inject',file,content);assert.equal(r.status,0,r.stderr);
  html=fs.readFileSync(file,'utf8');
- assert.ok(iconOf(html,'icon-leaf-mid').includes(`stroke="${themeTokens('green').mid}"`),'a built-in theme overlays the branding');
+ assert.ok(iconOf(html,'icon-leaf-mid').includes(`stroke="${themes.green.mid}"`),'a built-in theme overlays the branding');
  assert.ok(zone(html,'main').includes('data-asset="icon-leaf-mid"'));
 });
 test('an unknown icon, an unknown colour and a branding without a plain colour stop the tool',()=>{
