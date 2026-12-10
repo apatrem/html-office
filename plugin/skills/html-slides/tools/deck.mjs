@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { asset, zone, setZone, upgrade, withOffline, openDeck, args, importAny, VERSION, preflight } from './lib.mjs';
+import { iconImages } from './validation.mjs';
 
 const A = args(process.argv.slice(2));
 const [cmd, file, second] = A._;
@@ -25,18 +26,46 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 // was embedded with: name it again and inject to redraw it after a change of branding.
 const ICON_COLOURS = ['acc', 'bg', 'ink', 'mid', 'lig', 'alert', 't2'];
 const PLAIN_COLOUR = /^(#[0-9a-f]{3,8}|[a-z]+|(rgb|hsl)a?\([\d\s.,%/]+\))$/i;
-function brandColours(html) {
-  const read = css => Object.fromEntries([...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/--([\w-]+)\s*:\s*([^;}]+)/g)].map(m => [m[1], m[2].trim()]));
-  const theme = ((html.match(/<main\b[^>]*\bid="deck"[^>]*>/) || [''])[0].match(/\bdata-theme="([^"]*)"/) || [])[1];
+const ICON_NOTICE = 'Lucide Icons and Contributors';
+// The colours a deck shows at its root: the tokens that default.css and the deck's charte declare on
+// :root or html (a later declaration wins, !important first), overlaid by the built-in theme named
+// on main#deck, as the engine overlays it. A token declared for a part of the deck only (a dark
+// slide, a print rule) is not the deck's colour and is not read.
+function brandColours(html, theme) {
+  const tokens = {}, important = {};
+  for (const css of [asset('default.css'), zone(html, 'charte') || '']) {
+    for (const [, selector, body] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!selector.split(',').some(s => /^(:root|html)$/i.test(s.trim()))) continue;
+      for (const [, name, raw] of body.matchAll(/(?:^|;)\s*--([\w-]+)\s*:\s*([^;]+)/g)) {
+        const value = raw.replace(/\s*!\s*important\s*$/i, '').trim(), bang = value !== raw.trim();
+        if (bang || !important[name]) tokens[name] = value;
+        if (bang) important[name] = true;
+      }
+    }
+  }
   const themes = JSON.parse(asset('themes.json'));
-  return { ...read(asset('default.css')), ...read(zone(html, 'charte') || ''), ...(Object.hasOwn(themes, theme) ? themes[theme] : {}) };
+  if (theme && Object.hasOwn(themes, theme)) for (const [name, value] of Object.entries(themes[theme])) if (!important[name]) tokens[name] = value;
+  return tokens;
 }
-function withIcons(html) {
-  const main = zone(html, 'main');
-  if (main === null || !/\bdata-icon=/.test(main)) return html;
-  const set = JSON.parse(asset('icons.json')), colours = brandColours(html);
+const attrText = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+// Returns the deck with every <img data-icon> replaced by the picture it names. `added` tells
+// whether the deck gained an icon, for the licence notice that inject asks of the engine.
+function withIcons(html, report = {}) {
+  if (!/\bdata-icon\b/i.test(html)) return html;
+  const { images, deck } = iconImages(html);
+  if (!images.length) return html;
+  const set = JSON.parse(asset('icons.json')), colours = brandColours(html, deck['data-theme']);
   const assets = JSON.parse(zone(html, 'assets') || '{}');
-  const next = main.replace(/<img\b[^>]*\bdata-icon="([^"]*)"[^>]*>/g, (tag, value) => {
+  const picture = (name, stroke) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${set[name]}</svg>`;
+  // An asset under an icon's id is redrawn when it is that icon in another colour; anything else is
+  // the user's own picture, and the icon takes the next free id instead.
+  const isIcon = (a, name) => a?.type === 'image/svg+xml' && typeof a.data === 'string'
+    && /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24" fill="none" stroke="[^"<>]*" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">/.test(Buffer.from(a.data, 'base64').toString())
+    && Buffer.from(a.data, 'base64').toString().endsWith(`>${set[name]}</svg>`);
+  let out = html;
+  for (const { start, end, attrs } of images.sort((a, b) => b.start - a.start)) {
+    const get = k => attrs.find(a => a.name === k)?.value;
+    const value = get('data-icon');
     const [name, colour = 'acc', ...rest] = value.trim().split(/\s+/);
     if (!Object.hasOwn(set, name)) {
       const close = Object.keys(set).filter(k => k.split('-').some(w => name.split('-').includes(w)));
@@ -44,17 +73,19 @@ function withIcons(html) {
     }
     if (rest.length || !ICON_COLOURS.includes(colour)) die(`Icon "${value}": the colour is one of ${ICON_COLOURS.join(', ')}`);
     const stroke = colours[colour];
-    if (!stroke || !PLAIN_COLOUR.test(stroke)) die(`Icon "${value}": the branding gives no plain colour for --${colour}`);
-    const id = `icon-${name}-${colour}`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${set[name]}</svg>`;
-    assets[id] = { type: 'image/svg+xml', data: Buffer.from(svg).toString('base64') };
-    let out = tag.replace(/\s*\bdata-icon="[^"]*"/, '').replace(/\s*\bdata-asset="[^"]*"/, '').replace(/^<img/, `<img data-asset="${id}"`);
-    if (!/\balt="[^"]+"/.test(out)) out = out.replace(/\s*\balt=""/, '').replace(/^<img/, `<img alt="${name.replace(/-/g, ' ')} icon"`);
-    if (!/\bclass="/.test(out)) out = out.replace(/^<img/, '<img class="icon"');
-    else if (!/\bclass="(?:[^"]*\s)?icon(?:\s[^"]*)?"/.test(out)) out = out.replace(/\bclass="/, 'class="icon ');
-    return out;
-  });
-  return setZone(setZone(html, 'main', next), 'assets', JSON.stringify(assets).replace(/</g, '\\u003c'));
+    if (!stroke || !PLAIN_COLOUR.test(stroke)) die(`Icon "${value}": the branding gives no plain colour for --${colour} (a hex, rgb(), hsl() or named colour on :root; var() and color-mix() are not read)`);
+    let id = `icon-${name}-${colour}`;
+    for (let n = 2; Object.hasOwn(assets, id) && !isIcon(assets[id], name); n++) id = `icon-${name}-${colour}-${n}`;
+    assets[id] = { type: 'image/svg+xml', data: Buffer.from(picture(name, stroke)).toString('base64') };
+    const kept = attrs.filter(a => !['data-icon', 'data-asset', 'src'].includes(a.name) && !(a.name === 'alt' && !a.value.trim()))
+      .map(a => a.name === 'class' ? { name: 'class', value: a.value.split(/\s+/).includes('icon') ? a.value : (a.value.trim() + ' icon').trim() } : a);
+    if (!kept.some(a => a.name === 'class')) kept.push({ name: 'class', value: 'icon' });
+    if (!kept.some(a => a.name === 'alt')) kept.push({ name: 'alt', value: `${name.replace(/-/g, ' ')} icon` });
+    kept.push({ name: 'data-asset', value: id });
+    out = out.slice(0, start) + '<img' + kept.map(a => ` ${a.name}="${attrText(a.value)}"`).join('') + '>' + out.slice(end);
+  }
+  report.added = true;
+  return setZone(out, 'assets', JSON.stringify(assets).replace(/</g, '\\u003c'));
 }
 
 const cmds = {
@@ -120,7 +151,11 @@ const cmds = {
       if (c && json && json.trim() === c.json && !/<svg\b[^>]*\bclass="render"/.test(inner)) { kept++; return open + inner.replace(/\s*$/, '') + '\n    ' + c.svg + '\n  ' + close; }
       return all;
     });
-    const next=withIcons(setZone(html, 'main', '\n' + content.trim() + '\n'));preflight(next);
+    const icons = {};
+    const next = withIcons(setZone(html, 'main', '\n' + content.trim() + '\n'), icons);
+    // The engine carries the licence notices of what a deck embeds: an engine from before the icons does not carry theirs.
+    if (icons.added && !(zone(next, 'engine') || '').includes(ICON_NOTICE)) die(`This deck's engine is older than the icons and does not carry their licence notice. Run first: deck.mjs upgrade ${file}`);
+    preflight(next);
     fs.writeFileSync(file, next);
     console.log(`Content injected into ${file} (${kept} SVG caches preserved). Run pack to recalculate the others.`);
   },

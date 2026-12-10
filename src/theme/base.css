@@ -19,6 +19,9 @@ main#deck{display:flex;flex-direction:column;align-items:center;gap:16px;padding
 .slide aside.notes,.slide aside.to-ai{display:none}
 .slide.dark{background:var(--ink);color:var(--bg)}
 .slide.dark .tracker,.slide.dark .source,.slide.dark .sticker,.slide.dark .t2,.slide.dark .lead,.slide.dark .kpi small,.slide.dark .kicker,.slide.dark .note{color:var(--lig)}
+/* a block with a light ground on a dark slide keeps dark text and its grey labels */
+.slide.dark :is(.bg-tint,.bg-lig){color:var(--ink)}
+.slide.dark :is(.box:not([class*="bg-"]),.bg-tint,.bg-lig) :is(.lead,.kicker,.note,.t2,.kpi small){color:var(--t2)}
 
 /* ---------- role elements ---------- */
 .slide h1{font-size:var(--title-size);font-weight:700;line-height:1.16;letter-spacing:var(--title-track);margin:0;max-width:1060px}
@@ -223,6 +226,8 @@ col[data-width="1"]{width:1%}col[data-width="2"]{width:2%}col[data-width="3"]{wi
 
 /* section (intercalaire) */
 .slide[data-layout="section"]{background:var(--tint)}
+.slide.dark[data-layout="section"]{background:var(--ink)}
+.slide.dark[data-layout="section"] > .num{color:var(--lig)}
 .slide[data-layout="section"]:not([data-detached]){display:block;padding:0}
 .slide[data-layout="section"]:not([data-detached]) > *{position:absolute}
 .slide .num{font-size:150px;font-weight:700;letter-spacing:-.05em;line-height:.85;color:var(--acc);margin:0}

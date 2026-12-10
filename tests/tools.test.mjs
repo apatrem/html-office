@@ -301,9 +301,9 @@ test('new and inject embed the icons the content names, in a colour of the brand
  let r=run('deck','new',file,'--content',content);assert.equal(r.status,0,r.stderr);
  let html=fs.readFileSync(file,'utf8'),main=zone(html,'main');
  assert.ok(!/data-icon/.test(main),'the deck keeps no data-icon');
- assert.ok(main.includes('<img alt="shield check icon" data-asset="icon-shield-check-bg" class="icon bg-acc">'),main);
- assert.ok(main.includes('<img class="icon" data-asset="icon-users-acc" alt="The team">'),'a given alt text is kept: '+main);
- assert.ok(main.includes('<img alt="target icon" data-asset="icon-target-ink" class="w-2 icon">'),'the icon class is not added twice: '+main);
+ assert.ok(main.includes('<img class="bg-acc icon" alt="shield check icon" data-asset="icon-shield-check-bg">'),'an empty alt text is replaced: '+main);
+ assert.ok(main.includes('<img alt="The team" class="icon" data-asset="icon-users-acc">'),'a given alt text is kept: '+main);
+ assert.ok(main.includes('<img class="w-2 icon" alt="target icon" data-asset="icon-target-ink">'),'the icon class is not added twice: '+main);
  const svg=iconOf(html,'icon-shield-check-bg');
  assert.equal(svg,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconSet()['shield-check']}</svg>`);
  assert.match(iconOf(html,'icon-users-acc'),/stroke="#14517A"/,'the accent of the default branding');
@@ -320,6 +320,63 @@ test('new and inject embed the icons the content names, in a colour of the brand
  html=fs.readFileSync(file,'utf8');
  assert.ok(iconOf(html,'icon-leaf-mid').includes(`stroke="${themes.green.mid}"`),'a built-in theme overlays the branding');
  assert.ok(zone(html,'main').includes('data-asset="icon-leaf-mid"'));
+});
+// Cases of the cross-lineage review of the pull request that added the icons.
+test('an icon never replaces a picture of the user, and is read as a browser reads its tag',()=>{
+ const content=path.join(dir,'icons-review.html'),file=path.join(dir,'icons-review-deck.html');
+ const slide=inner=>`<section class="slide" id="s01" data-layout="default"><h1>Short title</h1>${inner}</section>`;
+ fs.writeFileSync(content,slide('<p class="body">Text</p>'));
+ let r=run('deck','new',file,'--content',content,'--force');assert.equal(r.status,0,r.stderr);
+ // the deck already holds a picture of the user under the id an icon would take
+ const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+ let html=fs.readFileSync(file,'utf8');
+ fs.writeFileSync(file,html.replace(/(<script\b[^>]*\bid="assets"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,b)=>a+JSON.stringify({'icon-users-acc':{type:'image/png',data:png}})+b));
+ const mine='<img data-asset="icon-users-acc" alt="My picture" class="w-2">';
+ fs.writeFileSync(content,slide(mine+'<img data-icon="users" class="w-2">'));
+ r=run('deck','inject',file,content);assert.equal(r.status,0,r.stderr);
+ html=fs.readFileSync(file,'utf8');let assets=JSON.parse(zone(html,'assets'));
+ assert.deepEqual(assets['icon-users-acc'],{type:'image/png',data:png},'the picture of the user is untouched');
+ assert.equal(assets['icon-users-acc-2'].type,'image/svg+xml','the icon takes the next free id');
+ assert.ok(zone(html,'main').includes(mine)&&zone(html,'main').includes('data-asset="icon-users-acc-2"'));
+ r=run('deck','inject',file,content);assert.equal(r.status,0,r.stderr);
+ assets=JSON.parse(zone(fs.readFileSync(file,'utf8'),'assets'));
+ assert.deepEqual(Object.keys(assets).sort(),['icon-users-acc','icon-users-acc-2'],'a second injection redraws the icon under the id it has');
+ // quoting, case, a ">" inside a value, a tag inside a comment, attributes given twice
+ fs.writeFileSync(content,slide(`<img data-icon="users bg" alt="A > B" class="bg-acc w-2"><IMG DATA-ICON='target' CLASS='w-2' alt='It&#39;s "here"'>`+
+  '<!-- <img data-icon="no-such-icon"> --><img data-icon="leaf" class="w-2" class="w-4" src="https://example.org/x.png" data-asset="other">'));
+ r=run('deck','inject',file,content);assert.equal(r.status,0,r.stderr);
+ const main=zone(fs.readFileSync(file,'utf8'),'main');
+ assert.ok(main.includes('<img alt="A > B" class="bg-acc w-2 icon" data-asset="icon-users-bg">'),'the badge class and the alt text survive a ">" in a value: '+main);
+ assert.ok(main.includes('<img class="w-2 icon" alt="It\'s &quot;here&quot;" data-asset="icon-target-acc">'),'single quotes and upper case are read: '+main);
+ assert.ok(main.includes('<!-- <img data-icon="no-such-icon"> -->'),'a comment is left alone');
+ assert.ok(main.includes('<img class="w-2 icon" alt="leaf icon" data-asset="icon-leaf-acc">'),'the first of two attributes counts, and the icon has no other source: '+main);
+ assert.ok(!/data-icon=/i.test(main.replace(/<!--[\s\S]*?-->/g,'')));
+ r=run('check',file,'--json');assert.equal(r.status,0,r.stdout+r.stderr);
+});
+test('an icon takes the colour the deck shows at its root, and an engine older than the icons is refused',()=>{
+ const themes=JSON.parse(asset('themes.json'));
+ const content=path.join(dir,'icons-root.html'),file=path.join(dir,'icons-root-deck.html'),charte=path.join(dir,'icons-root.css');
+ const slide=inner=>`<section class="slide" id="s01" data-layout="default"><h1>Short title</h1>${inner}</section>`;
+ fs.writeFileSync(charte,asset('default.css')+'\n/* :root{--ink:#111111} */\nhtml, :root{--acc:#AA0000 !important;--lig:#00AA00}\n:root{--acc:#0000AA}\n.slide.dark{--acc:#00FFFF;--mid:#00FFFF;--lig:#00FFFF}\n');
+ fs.writeFileSync(content,slide('<img data-icon="users" class="w-2"><img data-icon="leaf mid" class="w-2"><img data-icon="target lig" class="w-2"><img data-icon="shield ink" class="w-2">'));
+ let r=run('deck','new',file,'--content',content,'--charte',charte,'--force');assert.equal(r.status,0,r.stderr);
+ let html=fs.readFileSync(file,'utf8');
+ assert.match(iconOf(html,'icon-users-acc'),/stroke="#AA0000"/,'!important wins over a later declaration, and is not part of the colour');
+ assert.match(iconOf(html,'icon-target-lig'),/stroke="#00AA00"/,'a token of a dark slide is not the colour of the deck');
+ assert.match(iconOf(html,'icon-shield-ink'),/stroke="#0B1C2C"/,'a declaration inside a comment is not read');
+ fs.writeFileSync(file,html.replace('<main id="deck"',"<main data-theme='green' id=\"deck\""));
+ r=run('deck','inject',file,content);assert.equal(r.status,0,r.stderr);
+ html=fs.readFileSync(file,'utf8');
+ assert.ok(iconOf(html,'icon-leaf-mid').includes(`stroke="${themes.green.mid}"`),'the theme is read whatever the quoting of data-theme');
+ assert.match(iconOf(html,'icon-users-acc'),/stroke="#AA0000"/,'an !important token of the charte stays above the built-in theme, as in the browser');
+ // a deck built before the icons: its engine does not carry their licence notice
+ const old=path.join(dir,'icons-old-deck.html');fs.copyFileSync(path.join(root,'plugin/skills/html-slides/examples/community-garden.html'),old);
+ const before=fs.readFileSync(old,'utf8');
+ assert.ok(!zone(before,'engine').includes('Lucide Icons and Contributors'),'the example decks embed a released engine from before the icons; replace this fixture when they are rebuilt');
+ const first=(zone(before,'main').match(/<section\b[\s\S]*?<\/section>/)||[])[0];
+ fs.writeFileSync(content,zone(before,'main').replace(first,first.replace(/<\/section>$/,'<img data-icon="users" class="w-2"></section>')));
+ r=run('deck','inject',old,content);assert.equal(r.status,1,r.stdout);assert.match(r.stderr,/does not carry their licence notice\. Run first: deck\.mjs upgrade/);
+ assert.equal(fs.readFileSync(old,'utf8'),before,'the deck is left as it was');
 });
 test('an unknown icon, an unknown colour and a branding without a plain colour stop the tool',()=>{
  const content=path.join(dir,'icons-bad.html'),file=path.join(dir,'icons-bad-deck.html');

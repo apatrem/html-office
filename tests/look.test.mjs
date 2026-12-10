@@ -235,7 +235,8 @@ test('blocks read at 16 px, a row of cards fills its frame with 24 px gaps, and 
   </section>
   <section class="slide dark" id="s02" data-layout="cover"><p class="kicker">Kicker</p><h1>Title</h1><p class="lead">Lead</p><p class="note">Note</p></section>
   <section class="slide" id="s03" data-layout="default"><h1>Short title</h1><div class="stack w-6"><p class="body">A</p><p class="body">B</p></div><img data-icon="target bg" class="bg-acc w-6"></section>
-  <section class="slide dark" id="s04" data-layout="default"><h1>Short title</h1><div class="cards cols-2"><div class="card">A</div><div class="card bg-acc">B</div></div></section>`);
+  <section class="slide dark" id="s04" data-layout="default"><h1>Short title</h1><div class="cards cols-2"><div class="card">A</div><div class="card bg-acc">B</div></div><div class="box w-6"><p class="kpi sm">4<small>label</small></p><p class="lead">Lead</p></div><p class="body bg-tint w-6">Tinted</p></section>
+  <section class="slide dark" id="s05" data-layout="section"><p class="num">01</p><h1>Section</h1></section>`);
   const { spawnSync } = await import('node:child_process');
   const made = spawnSync(process.execPath, [path.join(root, 'plugin/skills/html-slides/tools/deck.mjs'), 'new', file, '--content', content], { encoding: 'utf8' });
   assert.equal(made.status, 0, made.stderr);
@@ -248,7 +249,9 @@ test('blocks read at 16 px, a row of cards fills its frame with 24 px gaps, and 
       flow: [box('#s03 > img'), css('#s03 > img', 'paddingTop')], loaded: [...document.querySelectorAll('img.icon')].every(i => i.complete && i.naturalWidth > 0),
       kpiMargins: [css('#s01 .card .kpi', 'marginTop'), css('#s01 .box .kpi', 'marginTop'), css('#s01 .box .kpi + p', 'marginTop')],
       onFill: css('#s01 .box .kpi small', 'color') === css('#s01 .box', 'color'), lead: ['.lead', '.kicker', '.note'].every(s => css('#s02 ' + s, 'color') === token('lig')),
-      darkCard: [css('#s04 .card', 'backgroundColor') !== token('tint'), css('#s04 .card', 'color') === css('#s04', 'color'), css('#s04 .card.bg-acc', 'backgroundColor') === token('acc')] };
+      darkCard: [css('#s04 .card', 'backgroundColor') !== token('tint'), css('#s04 .card', 'color') === css('#s04', 'color'), css('#s04 .card.bg-acc', 'backgroundColor') === token('acc')],
+      lightOnDark: [css('#s04 .box small', 'color') === token('t2'), css('#s04 .box .lead', 'color') === token('t2'), css('#s04 .box', 'color') === token('ink'), css('#s04 .body.bg-tint', 'color') === token('ink')],
+      darkSection: [css('#s05', 'backgroundColor') === token('ink'), css('#s05 h1', 'color') === css('#s05', 'color'), css('#s05 .num', 'color') === token('lig')] };
   });
   const now = await read(await open(t, file, { edit: false }));
   assert.deepEqual(now.text, ['16px', '16px', '16px']);
@@ -263,6 +266,8 @@ test('blocks read at 16 px, a row of cards fills its frame with 24 px gaps, and 
   assert.ok(now.onFill, 'the label of a key figure takes the text colour of an accent fill');
   assert.ok(now.lead, 'the lead, the kicker and the note of a dark slide are legible');
   assert.deepEqual(now.darkCard, [true, true, true], 'on a dark slide a card is a panel of the dark ground under the light text, and a filled card keeps its fill');
+  assert.deepEqual(now.lightOnDark, [true, true, true, true], 'a white box or a tinted block on a dark slide keeps dark text and grey labels (review of the icons pull request)');
+  assert.deepEqual(now.darkSection, [true, true, true], 'a dark section divider has a dark ground under its light title');
   const html = fs.readFileSync(file, 'utf8');
   fs.writeFileSync(file, setZone(html, 'charte', zone(html, 'charte') + '\n:root{--radius:0}\n'));
   const square = await read(await open(t, file, { edit: false }));

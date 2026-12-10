@@ -168,6 +168,18 @@ export function compareSnapshots(a,b,allow=new Set()) {
   }
   return out;
 }
+// For deck.mjs, which embeds the icons that the content names: each <img data-icon> of the deck, with
+// the place of its start tag in the source and its attributes as a browser reads them (the first of
+// two attributes of one name, any quoting, any case), and the attributes of main#deck. A tag inside
+// a comment or inside a script's text is not an element and is not returned.
+export function iconImages(html) {
+  const doc=parse(html,{sourceCodeLocationInfo:true});
+  const nodes=[...walk(doc)].filter(n=>n.tagName);
+  const deck=nodes.find(n=>attr(n,'id')==='deck');
+  const images=nodes.filter(n=>n.tagName==='img' && n.namespaceURI===HTML_NS && inDeck(n) && attr(n,'data-icon')!==undefined && n.sourceCodeLocation)
+    .map(n=>({start:n.sourceCodeLocation.startOffset,end:n.sourceCodeLocation.endOffset,attrs:n.attrs.map(a=>({name:a.name,value:a.value}))}));
+  return {images,deck:Object.fromEntries((deck?.attrs||[]).map(a=>[a.name,a.value]))};
+}
 export function replaceParsedZone(html, id, content) {
   const doc=parse(html,{sourceCodeLocationInfo:true});
   const n=[...walk(doc)].find(n=>attr(n,'id')===id);

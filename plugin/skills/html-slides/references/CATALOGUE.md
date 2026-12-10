@@ -130,6 +130,8 @@ Compose a slide freely by making it detached. Charts (`figure.chart`), tables (`
 
 - `data-icon` holds a name from the list below and, optionally, a colour of the branding: `acc` (default), `bg` (the page colour: for a badge or a dark slide), `ink`, `mid`, `lig`, `alert`, `t2`. `deck.mjs new` and `inject` replace it with an embedded picture and add the `alt` text and the `icon` class; `deck.mjs icons` prints the names.
 - A fill class makes a badge: `class="bg-acc"` with the `bg` colour is a white icon on an accent disc (a square when the branding sets `--radius:0`). The badge follows a later change of theme; the icon keeps the colour it was embedded with.
+- The colour is the one the deck shows at its root: the token that the branding declares on `:root` as a plain colour (hex, `rgb()`, `hsl()` or a name), or the built-in theme of the deck. A token written with `var()` or `color-mix()` stops the tool; a token set for dark slides only is not read.
+- `inject` into a deck built before the icons asks for `deck.mjs upgrade` first: the engine carries the icons' licence notice.
 - On a detached slide an icon takes coordinates, square: 40–72 px. Inside a card, a box, or a callout it comes first, 48 px, above the heading.
 
 - People and organisations: `user`, `users`, `user-check`, `contact`, `handshake`, `briefcase`, `building`, `building-2`, `factory`, `landmark`, `school`, `hospital`, `store`, `house`, `graduation-cap`, `hard-hat`
@@ -152,9 +154,10 @@ To size frames before rendering (detached slide, default layout):
 | --- | --- |
 | Cover and closing slide | `h1` 46 px on 52 px lines; `.kicker` and `.tracker` 11 px; `.lead` 19 px; a thin frame 28 px inside the slide; elements down to y 692 |
 | Bands | `.tracker` y 44 (h 16); `h1` y 84 (h 80: two lines of 34 px); content from y 192; `.source` y 644 (h 16), the content then ends at y 620; `.sticker` x 916, y 44, w 300 |
-| `.body`, `.box`, `.card`, `.callout` | Text 16 px on 23 px lines; padding 14–20 px; `h3` 17 px plus 8 px; with `fs-l`, 20 px on 29 px lines |
+| `.body`, `.box`, `.card`, `.callout` | Text 16 px on 23 px lines (22 in a box); with `fs-l`, 20 px on 29 px lines. Padding: card 18 × 20 px, callout 16 × 20, box 14 × 16, body none |
+| `h3` in a card or a box | Card: one line of 25 px plus 8 px under it. Box: 24 px plus 6 px. The theme styles `h3` in these two only: elsewhere write a heading as `<b>` on its own line |
 | `.kpi`, `.kpi.sm` | 88 px and 56 px high, plus 30 px for its `<small>` label (15 px text) |
-| `table.t` | Text 14.5 px; header 30 px; a row 42 px for one line of text (44 px with `fs-m`), 21–23 px more per extra line; the rows share out a taller frame |
+| `table.t` | Text 14.5 px; header 25 px; a row 42 px for one line of text (44 px with `fs-m`), 21–23 px more per extra line; the rows share out a taller frame |
 | `.steps` | 14 px text; 70 px high with a bold label and one line |
 | `figure.chart` | At least 240 px high; about 40 px per bar of an `hbar` plus 80 px for the title and axis |
 
